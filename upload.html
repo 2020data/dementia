@@ -4,58 +4,209 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" href="data:," />
-  <title>單篇內容新增／編輯｜失智症知識典藏平台</title>
+  <title>單篇內容管理（新增／修改／刪除）｜失智症知識典藏平台</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
   <link rel="stylesheet" href="styles/editorial.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
 </head>
 <body>
   <div id="site-navbar"></div>
 
-  <main class="max-w-4xl mx-auto px-4 sm:px-6 py-10">
-    <div class="pb-5 mb-6 hairline-b">
-      <p class="font-mono-index text-xs text-[#F37021]">[CONTENT STUDIO]</p>
-      <h1 class="font-serif-editorial text-3xl text-[#1C1917] mt-1">單篇典藏資料新增</h1>
-    </div>
-
-    <div class="hairline-box p-6 bg-white">
-      <div class="mb-5">
-        <label class="block font-mono-index text-xs text-[#6B5E54] mb-1.5">選擇目標資料表</label>
-        <select id="target-table" class="w-full border border-[#E5DDD5] p-2.5 text-sm bg-[#FAF7F2]">
-          <option value="glossary_terms">01. 專有名詞（glossary_terms）</option>
-          <option value="research_papers">02. 研究論文（research_papers）</option>
-          <option value="knowledge_posts">03. 知識推廣文章（knowledge_posts）</option>
-          <option value="videos">04. 影音與短片（videos）</option>
-          <option value="games">05. 認知遊戲登錄（games）</option>
-          <option value="team_members">06. 團隊成員（team_members）</option>
-        </select>
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-8">
+    <!-- 頁首與輸入模式切換 -->
+    <div class="pb-5 hairline-b flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <p class="font-mono-index text-xs text-[#F37021]">[CONTENT STUDIO · CRUD MANAGER]</p>
+        <h1 class="font-serif-editorial text-3xl text-[#1C1917] mt-1">單篇典藏資料管理</h1>
       </div>
 
-      <form id="dynamic-upload-form" class="space-y-4">
-        <div>
-          <label class="block font-mono-index text-xs text-[#6B5E54] mb-1.5">JSON 資料內容（支援 Markdown + LaTeX 欄位）</label>
-          <textarea id="json-payload" rows="12" class="w-full font-mono-index text-xs border border-[#E5DDD5] p-3 bg-[#FDFBF7]"></textarea>
+      <div class="flex gap-2">
+        <button type="button" data-mode="form" class="btn-hermes px-4 py-2 text-xs font-mono-index">01. 視覺化表單輸入</button>
+        <button type="button" data-mode="json" class="btn-editorial px-4 py-2 text-xs font-mono-index">02. JSON 貼上模式</button>
+      </div>
+    </div>
+
+    <!-- 目標資料表選擇 + 既有資料清單面板 -->
+    <section class="hairline-box p-6 bg-white space-y-4">
+      <div class="grid md:grid-cols-3 gap-4 items-end">
+        <div class="md:col-span-2">
+          <label class="block font-mono-index text-xs text-[#6B5E54] mb-1.5">選擇目標資料表</label>
+          <select id="target-table" class="w-full border border-[#E5DDD5] p-2.5 text-sm bg-[#FAF7F2] focus:outline-none focus:border-[#4A3728]">
+            <option value="glossary_terms">01. 專有名詞（glossary_terms）</option>
+            <option value="research_papers">02. 研究論文（research_papers）</option>
+            <option value="knowledge_posts">03. 知識推廣文章（knowledge_posts）</option>
+            <option value="videos">04. 影音與短片（videos）</option>
+            <option value="games">05. 認知遊戲登錄（games）</option>
+            <option value="team_members">06. 團隊成員（team_members）</option>
+          </select>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" id="btn-new-record" class="btn-hermes flex-1 py-2.5 text-xs font-mono-index">+ 新增空白資料</button>
+          <button type="button" id="btn-refresh-list" class="btn-editorial px-3.5 py-2.5 text-xs font-mono-index">重新整理</button>
+        </div>
+      </div>
+
+      <!-- 既有資料搜尋與列表 -->
+      <div class="pt-4 hairline-t space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <span class="font-mono-index text-xs text-[#4A3728] font-semibold">既有資料列表</span>
+            <span id="records-count" class="font-mono-index text-[11px] text-[#6B5E54]"></span>
+          </div>
+          <input type="search" id="records-search" placeholder="搜尋既有資料標題、詞條或作者..." class="w-full sm:w-72 border border-[#E5DDD5] bg-[#FAF7F2] px-3 py-1.5 text-xs focus:outline-none focus:border-[#4A3728]" />
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
-          <div class="flex items-center gap-2 text-xs">
-            <input type="file" id="imgbb-file" accept="image/*" class="text-xs" />
-            <button type="button" id="btn-imgbb" class="btn-editorial px-3 py-1.5">上傳至 ImgBB 取得網址</button>
-          </div>
-          <button type="submit" class="btn-hermes px-6 py-2.5 text-sm">寫入 Supabase 資料庫</button>
+        <div id="records-list-container" class="border border-[#E5DDD5] bg-[#FDFBF7] max-h-64 overflow-y-auto divide-y divide-[#E5DDD5]">
+          <div class="p-4 text-xs text-[#6B5E54]">載入既有資料中...</div>
         </div>
-        <p id="upload-status" class="text-xs font-mono-index"></p>
+      </div>
+    </section>
+
+    <!-- 編輯器主體 -->
+    <section id="editor-card" class="hairline-box p-6 md:p-8 bg-white">
+      <!-- 編輯狀態列（新增 vs 修改） -->
+      <div id="edit-status-banner" class="mb-6 p-3.5 bg-[#FAF7F2] saddle-stitch flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 text-xs">
+          <span id="mode-badge" class="font-mono-index px-2 py-0.5 bg-[#1C1917] text-white">CREATE NEW</span>
+          <span id="mode-desc" class="text-[#4A3728]">目前為新增模式，送出後將建立一筆新資料。</span>
+        </div>
+        <div id="edit-banner-actions" class="hidden items-center gap-2">
+          <button type="button" id="btn-cancel-edit" class="btn-editorial px-3 py-1 text-xs">取消編輯（改為新增）</button>
+          <button type="button" id="btn-delete-current" class="px-3 py-1 text-xs border border-red-700 text-red-700 hover:bg-red-700 hover:text-white transition-colors">刪除此筆資料</button>
+        </div>
+      </div>
+
+      <form id="dynamic-upload-form" class="space-y-6">
+        <!-- ===================== 模式 A：視覺化表單 ===================== -->
+        <div id="mode-form-panel" class="space-y-6">
+          <div id="dynamic-fields" class="grid md:grid-cols-2 gap-4"></div>
+
+          <!-- Markdown + LaTeX 內容編輯區 -->
+          <div id="md-editor-section" class="space-y-3 pt-4 hairline-t">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label id="md-field-label" class="font-mono-index text-xs text-[#4A3728] font-semibold">內文編輯（支援 Markdown 與 LaTeX）</label>
+              <div class="flex flex-wrap gap-1.5 font-mono-index text-[11px]">
+                <button type="button" data-md-snippet="## 標題&#10;" class="btn-editorial px-2 py-1">H2</button>
+                <button type="button" data-md-snippet="**粗體文字**" class="btn-editorial px-2 py-1">B</button>
+                <button type="button" data-md-snippet="$A\beta_{42}/A\beta_{40}$" class="btn-editorial px-2 py-1">行內 $...$</button>
+                <button type="button" data-md-snippet="&#10;$$&#10;AUC = 0.94&#10;$$&#10;" class="btn-editorial px-2 py-1">區塊 $$...$$</button>
+                <button type="button" id="btn-toggle-photo-tool" class="btn-editorial px-2.5 py-1 text-[#F37021] border-[#F37021]">+ 插入照片與圖說</button>
+                <button type="button" id="btn-toggle-table-tool" class="btn-editorial px-2.5 py-1 text-[#4A3728] border-[#4A3728]">+ 插入表格與表說</button>
+              </div>
+            </div>
+
+            <!-- 工具抽屜 1：插入照片與描述照片 -->
+            <div id="photo-tool-drawer" class="hidden saddle-stitch p-4 bg-[#FDFBF7] space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="font-mono-index text-xs text-[#F37021]">[INSERT PHOTO & CAPTION]</span>
+                <button type="button" id="close-photo-tool" class="text-xs text-[#6B5E54] hover:text-[#1C1917]">收合 ×</button>
+              </div>
+              <div class="grid sm:grid-cols-2 gap-3 text-xs">
+                <div>
+                  <label class="block text-[#6B5E54] mb-1">圖片網址（或由下方上傳 ImgBB）</label>
+                  <input type="url" id="photo-url-input" placeholder="https://..." class="w-full border border-[#E5DDD5] p-2 bg-white" />
+                </div>
+                <div>
+                  <label class="block text-[#6B5E54] mb-1">照片描述／圖說</label>
+                  <input type="text" id="photo-caption-input" placeholder="例如：圖 01｜類澱粉蛋白正子斷層掃描對照" class="w-full border border-[#E5DDD5] p-2 bg-white" />
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs">
+                <div class="flex items-center gap-2">
+                  <input type="file" id="photo-file-input" accept="image/*" class="text-xs max-w-[200px]" />
+                  <button type="button" id="btn-photo-imgbb" class="btn-editorial px-3 py-1.5">上傳至 ImgBB</button>
+                </div>
+                <div class="flex items-center gap-3">
+                  <label id="gallery-sync-wrap" class="hidden items-center gap-1.5 text-[#4A3728]">
+                    <input type="checkbox" id="photo-add-gallery" checked /> 同步加入文末照片牆
+                  </label>
+                  <button type="button" id="btn-insert-photo" class="btn-hermes px-4 py-1.5">插入照片至內文</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 工具抽屜 2：插入表格與描述表格 -->
+            <div id="table-tool-drawer" class="hidden saddle-stitch p-4 bg-[#FDFBF7] space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="font-mono-index text-xs text-[#4A3728]">[INSERT TABLE & CAPTION]</span>
+                <button type="button" id="close-table-tool" class="text-xs text-[#6B5E54] hover:text-[#1C1917]">收合 ×</button>
+              </div>
+              <div class="grid sm:grid-cols-4 gap-3 text-xs">
+                <div class="sm:col-span-2">
+                  <label class="block text-[#6B5E54] mb-1">表格描述／標題</label>
+                  <input type="text" id="table-caption-input" placeholder="例如：表 01｜MMSE 與 MoCA 評估向度比較" class="w-full border border-[#E5DDD5] p-2 bg-white" />
+                </div>
+                <div>
+                  <label class="block text-[#6B5E54] mb-1">欄數（Columns）</label>
+                  <input type="number" id="table-cols-input" value="3" min="2" max="8" class="w-full border border-[#E5DDD5] p-2 bg-white" />
+                </div>
+                <div>
+                  <label class="block text-[#6B5E54] mb-1">資料列數（Rows）</label>
+                  <input type="number" id="table-rows-input" value="2" min="1" max="15" class="w-full border border-[#E5DDD5] p-2 bg-white" />
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" id="btn-build-table-grid" class="btn-editorial px-3 py-1 text-xs">更新編輯格</button>
+                <span class="text-[11px] text-[#6B5E54]">第一列為表頭，支援填入 LaTeX 公式（如 $p &lt; 0.05$）</span>
+              </div>
+              <div id="table-grid-editor" class="overflow-x-auto"></div>
+              <div class="flex justify-end">
+                <button type="button" id="btn-insert-table" class="btn-hermes px-4 py-1.5 text-xs">插入表格至內文</button>
+              </div>
+            </div>
+
+            <!-- 編輯區 + 即時預覽雙欄 -->
+            <div class="grid lg:grid-cols-2 gap-4">
+              <div>
+                <div class="font-mono-index text-[10px] text-[#6B5E54] mb-1">MARKDOWN / LATEX SOURCE</div>
+                <textarea id="md-editor-input" rows="12" placeholder="輸入 Markdown 內文、$行內公式$ 或 $$區塊公式$$..." class="w-full font-mono-index text-xs border border-[#E5DDD5] p-3 bg-[#FDFBF7] focus:outline-none focus:border-[#4A3728]"></textarea>
+              </div>
+              <div>
+                <div class="font-mono-index text-[10px] text-[#6B5E54] mb-1">LIVE EDITORIAL PREVIEW</div>
+                <div id="md-live-preview" class="editorial-prose text-sm border border-[#E5DDD5] p-4 bg-white h-[274px] overflow-y-auto">
+                  <p class="text-xs text-[#6B5E54]">即時預覽區：輸入內容後將自動渲染 Markdown、LaTeX 公式、照片與表格。</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===================== 模式 B：JSON 貼上 ===================== -->
+        <div id="mode-json-panel" class="hidden space-y-3">
+          <div class="flex items-center justify-between">
+            <label class="font-mono-index text-xs text-[#6B5E54]">JSON 資料內容（可直接貼上，或由表單自動同步產生）</label>
+            <button type="button" id="btn-reset-template" class="btn-editorial px-3 py-1 text-xs">重設為空白範本</button>
+          </div>
+          <textarea id="json-payload" rows="16" class="w-full font-mono-index text-xs border border-[#E5DDD5] p-3 bg-[#FDFBF7] focus:outline-none focus:border-[#4A3728]"></textarea>
+        </div>
+
+        <!-- 底部提交與圖床快捷列 -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-4 hairline-t">
+          <div class="flex items-center gap-2 text-xs">
+            <input type="file" id="imgbb-file" accept="image/*" class="text-xs max-w-[190px]" />
+            <button type="button" id="btn-imgbb" class="btn-editorial px-3 py-1.5">快速上傳 ImgBB 取得網址</button>
+          </div>
+          <button type="submit" id="btn-submit-record" class="btn-hermes px-6 py-2.5 text-sm">新增至 Supabase 資料庫</button>
+        </div>
+        <p id="upload-status" class="text-xs font-mono-index text-[#4A3728]"></p>
       </form>
-    </div>
+    </section>
   </main>
 
   <div id="site-footer"></div>
 
   <script type="module">
+    import { TAXONOMY } from "./config/taxonomy.config.js";
     import { mountNavbar } from "./components/navbar.js";
     import { mountFooter } from "./components/footer.js";
     import { getSupabase, uploadImageToImgBB } from "./modules/supabase.module.js";
+    import { renderMarkdown } from "./modules/parser.module.js";
+    import { escapeHTML } from "./modules/sanitizer.module.js";
 
     const TEMPLATES = {
       glossary_terms: { term_zh: "", term_en: "", acronym: "", category_id: "G1", subcategory: "", summary: "", detail_md: "", related_terms: [] },
@@ -63,19 +214,563 @@
       knowledge_posts: { category_id: "K1", subcategory: "", title: "", cover_url: "", content_md: "", gallery_json: [], is_featured: false },
       videos: { format: "long", category_id: "V1", title: "", video_url: "", thumbnail_url: "", duration: "05:00", description_md: "" },
       games: { slug: "new-game", title: "", cognitive_domain: "M-MEM", difficulty: "初階", engine_type: "external", module_path_or_url: "https://", config_json: { description: "", instructions: "" }, is_active: true },
-      team_members: { group_id: "T1", name: "", role: "", bio_md: "", avatar_url: "", specialties: [], sort_order: 10 }
+      team_members: { group_id: "T1", name: "", role: "", bio_md: "", avatar_url: "", specialties: [], profile_url: "", sort_order: 10 }
+    };
+
+    const SCHEMAS = {
+      glossary_terms: {
+        mdKey: "detail_md",
+        mdLabel: "詳細白話解釋與公式（detail_md · Markdown + LaTeX）",
+        searchCols: ["term_zh", "term_en", "acronym"],
+        orderCol: "created_at",
+        getLabel: (r) => `${r.term_zh}${r.term_en ? ` (${r.term_en})` : ""}`,
+        getMeta: (r) => `${r.category_id}${r.acronym ? ` · ${r.acronym}` : ""}`,
+        fields: [
+          { key: "term_zh", label: "中文詞條 *", type: "text", required: true },
+          { key: "term_en", label: "英文全名", type: "text" },
+          { key: "acronym", label: "縮寫（如 MMSE）", type: "text" },
+          { key: "category_id", label: "專有名詞大類", type: "select", options: TAXONOMY.glossary.map((c) => ({ value: c.id, label: `${c.code} ${c.label}` })) },
+          { key: "subcategory", label: "子分類", type: "text" },
+          { key: "related_terms", label: "相關詞條（以逗號分隔）", type: "array" },
+          { key: "summary", label: "一句話簡要摘要", type: "text", full: true }
+        ]
+      },
+      research_papers: {
+        mdKey: "abstract_md",
+        mdLabel: "白話摘要與統計公式（abstract_md · Markdown + LaTeX）",
+        searchCols: ["title", "authors", "journal"],
+        orderCol: "year",
+        getLabel: (r) => r.title || "(未命名論文)",
+        getMeta: (r) => `${r.year} · ${r.category_id} · ${r.authors || ""}`,
+        fields: [
+          { key: "year", label: "發表年份 *", type: "number", required: true },
+          { key: "category_id", label: "研究類別", type: "select", options: TAXONOMY.papers.map((c) => ({ value: c.id, label: `${c.code} ${c.label}` })) },
+          { key: "title", label: "論文標題 *", type: "text", required: true, full: true },
+          { key: "authors", label: "作者群", type: "text" },
+          { key: "journal", label: "期刊出處", type: "text" },
+          { key: "doi_url", label: "DOI / 原文連結", type: "url" },
+          { key: "tags", label: "重點標籤（以逗號分隔）", type: "array" }
+        ]
+      },
+      knowledge_posts: {
+        mdKey: "content_md",
+        mdLabel: "專欄內文（content_md · Markdown + LaTeX）",
+        searchCols: ["title", "subcategory"],
+        orderCol: "created_at",
+        getLabel: (r) => r.title || "(未命名文章)",
+        getMeta: (r) => `${r.category_id}${r.is_featured ? " · FEATURED" : ""}`,
+        fields: [
+          { key: "category_id", label: "推廣主題", type: "select", options: TAXONOMY.knowledge.map((c) => ({ value: c.id, label: `${c.code} ${c.label}` })) },
+          { key: "subcategory", label: "子主題", type: "text" },
+          { key: "title", label: "文章標題 *", type: "text", required: true, full: true },
+          { key: "cover_url", label: "封面圖片網址", type: "url", full: true },
+          { key: "is_featured", label: "設為置頂精選文章", type: "checkbox" },
+          { key: "gallery_json", label: "文末照片牆 JSON（可透過上方「插入照片」自動加入）", type: "json", full: true }
+        ]
+      },
+      videos: {
+        mdKey: "description_md",
+        mdLabel: "影片摘要與時間軸筆記（description_md · Markdown + LaTeX）",
+        searchCols: ["title"],
+        orderCol: "created_at",
+        getLabel: (r) => r.title || "(未命名影片)",
+        getMeta: (r) => `${r.format === "short" ? "9:16 短片" : "16:9 長片"} · ${r.category_id} · ${r.duration || ""}`,
+        fields: [
+          { key: "format", label: "影片版型", type: "select", options: [{ value: "long", label: "專題長片 (16:9)" }, { value: "short", label: "推廣短片 Shorts (9:16)" }] },
+          { key: "category_id", label: "影音類型", type: "select", options: TAXONOMY.videos.map((c) => ({ value: c.id, label: `${c.code} ${c.label}` })) },
+          { key: "title", label: "影片標題 *", type: "text", required: true, full: true },
+          { key: "video_url", label: "YouTube / Vimeo 網址 *", type: "url", required: true },
+          { key: "thumbnail_url", label: "縮圖網址（選填）", type: "url" },
+          { key: "duration", label: "片長（如 12:30）", type: "text" }
+        ]
+      },
+      games: {
+        mdKey: null,
+        searchCols: ["title", "slug"],
+        orderCol: "created_at",
+        getLabel: (r) => r.title || r.slug,
+        getMeta: (r) => `${r.engine_type} · ${r.cognitive_domain} · ${r.is_active ? "啟用中" : "已停用"}`,
+        fields: [
+          { key: "slug", label: "唯一識別代碼（slug）*", type: "text", required: true },
+          { key: "title", label: "遊戲名稱 *", type: "text", required: true },
+          { key: "cognitive_domain", label: "認知訓練向度", type: "select", options: TAXONOMY.games.map((c) => ({ value: c.id, label: `${c.code} ${c.label}` })) },
+          { key: "difficulty", label: "難度標示", type: "text" },
+          { key: "engine_type", label: "引擎類型", type: "select", options: [{ value: "external", label: "外部互動網頁 (external)" }, { value: "builtin", label: "內建 ES 模組 (builtin)" }] },
+          { key: "module_path_or_url", label: "模組路徑或外部網址 *", type: "text", required: true },
+          { key: "is_active", label: "啟用並顯示於遊戲大廳", type: "checkbox" },
+          { key: "config_json", label: "遊戲設定（config_json）", type: "json", full: true }
+        ]
+      },
+      team_members: {
+        mdKey: "bio_md",
+        mdLabel: "個人簡介與經歷（bio_md · Markdown + LaTeX）",
+        searchCols: ["name", "role"],
+        orderCol: "sort_order",
+        orderAsc: true,
+        getLabel: (r) => r.name || "(未命名成員)",
+        getMeta: (r) => `${r.group_id} · ${r.role || ""} · 排序 ${r.sort_order ?? 100}`,
+        fields: [
+          { key: "group_id", label: "所屬組別", type: "select", options: TAXONOMY.team.map((c) => ({ value: c.id, label: c.label })) },
+          { key: "name", label: "姓名 *", type: "text", required: true },
+          { key: "role", label: "職稱／角色", type: "text" },
+          { key: "sort_order", label: "排序權重（數字越小越前面）", type: "number" },
+          { key: "avatar_url", label: "頭像圖片網址（選填）", type: "url" },
+          { key: "profile_url", label: "外部學術連結（選填）", type: "url" },
+          { key: "specialties", label: "專長領域（以逗號分隔）", type: "array", full: true }
+        ]
+      }
     };
 
     const sel = document.getElementById("target-table");
-    const textarea = document.getElementById("json-payload");
+    const jsonTextarea = document.getElementById("json-payload");
     const statusEl = document.getElementById("upload-status");
+    const dynamicFieldsEl = document.getElementById("dynamic-fields");
+    const mdSection = document.getElementById("md-editor-section");
+    const mdLabel = document.getElementById("md-field-label");
+    const mdInput = document.getElementById("md-editor-input");
+    const mdPreview = document.getElementById("md-live-preview");
+    const modeFormPanel = document.getElementById("mode-form-panel");
+    const modeJsonPanel = document.getElementById("mode-json-panel");
 
-    function applyTemplate() {
-      textarea.value = JSON.stringify(TEMPLATES[sel.value], null, 2);
+    const listContainer = document.getElementById("records-list-container");
+    const recordsCountEl = document.getElementById("records-count");
+    const recordsSearchEl = document.getElementById("records-search");
+    const modeBadge = document.getElementById("mode-badge");
+    const modeDesc = document.getElementById("mode-desc");
+    const editBannerActions = document.getElementById("edit-banner-actions");
+    const submitBtn = document.getElementById("btn-submit-record");
+
+    let activeMode = "form";
+    let editingId = null;
+    let cachedRecords = [];
+
+    // 過濾不可寫入之系統欄位
+    function stripSystemFields(record) {
+      const clean = {};
+      const allowedKeys = Object.keys(TEMPLATES[sel.value]);
+      allowedKeys.forEach((k) => {
+        if (record[k] !== undefined) clean[k] = record[k];
+      });
+      return clean;
     }
-    sel.addEventListener("change", applyTemplate);
-    applyTemplate();
 
+    // 更新新增／編輯狀態列 UI
+    function setEditingState(id = null, label = "") {
+      editingId = id;
+      if (id) {
+        modeBadge.textContent = "EDITING RECORD";
+        modeBadge.className = "font-mono-index px-2 py-0.5 bg-[#F37021] text-white";
+        modeDesc.textContent = `正在修改「${label}」（ID: ${id.slice(0, 8)}...）`;
+        editBannerActions.classList.remove("hidden");
+        editBannerActions.classList.add("flex");
+        submitBtn.textContent = "儲存修改（UPDATE）";
+      } else {
+        modeBadge.textContent = "CREATE NEW";
+        modeBadge.className = "font-mono-index px-2 py-0.5 bg-[#1C1917] text-white";
+        modeDesc.textContent = "目前為新增模式，送出後將建立一筆新資料。";
+        editBannerActions.classList.add("hidden");
+        editBannerActions.classList.remove("flex");
+        submitBtn.textContent = "新增至 Supabase 資料庫";
+      }
+      highlightActiveRow();
+    }
+
+    function highlightActiveRow() {
+      listContainer.querySelectorAll("[data-row-id]").forEach((row) => {
+        const isCurrent = editingId && row.dataset.rowId === editingId;
+        row.classList.toggle("bg-[#EFEAE2]", Boolean(isCurrent));
+      });
+    }
+
+    // ---------------- 讀取既有 Supabase 資料列表 ----------------
+    async function loadExistingRecords() {
+      const sb = getSupabase();
+      const table = sel.value;
+      const schema = SCHEMAS[table];
+      const keyword = recordsSearchEl.value.trim();
+
+      if (!sb) {
+        recordsCountEl.textContent = "(未連線)";
+        listContainer.innerHTML = `<div class="p-4 text-xs text-[#6B5E54]">尚未於 <code>config/app.config.js</code> 設定 Supabase 連線，無法讀取雲端既有資料。</div>`;
+        return;
+      }
+
+      listContainer.innerHTML = `<div class="p-4 text-xs text-[#6B5E54]">載入 ${table} 資料中...</div>`;
+
+      try {
+        let query = sb.from(table).select("*", { count: "exact" });
+        if (keyword && schema.searchCols?.length) {
+          const orExpr = schema.searchCols.map((col) => `${col}.ilike.%${keyword}%`).join(",");
+          query = query.or(orExpr);
+        }
+        const { data, count, error } = await query
+          .order(schema.orderCol || "created_at", { ascending: Boolean(schema.orderAsc) })
+          .limit(50);
+
+        if (error) throw error;
+        cachedRecords = data || [];
+        recordsCountEl.textContent = `顯示 ${cachedRecords.length} / 共 ${count ?? cachedRecords.length} 筆`;
+
+        if (!cachedRecords.length) {
+          listContainer.innerHTML = `<div class="p-4 text-xs text-[#6B5E54]">此資料表尚無符合條件的資料。</div>`;
+          return;
+        }
+
+        listContainer.innerHTML = cachedRecords
+          .map((row) => {
+            const label = escapeHTML(schema.getLabel(row));
+            const meta = escapeHTML(schema.getMeta(row));
+            return `
+            <div data-row-id="${row.id}" class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 hover:bg-[#FAF7F2] transition-colors">
+              <div class="min-w-0 flex-1">
+                <div class="text-sm text-[#1C1917] font-medium truncate">${label}</div>
+                <div class="font-mono-index text-[11px] text-[#6B5E54] truncate">${meta}</div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button type="button" data-edit-id="${row.id}" class="btn-editorial px-3 py-1 text-xs">載入編輯</button>
+                <button type="button" data-del-id="${row.id}" class="px-2.5 py-1 text-xs border border-[#E5DDD5] text-red-700 hover:border-red-700 hover:bg-red-50 transition-colors">刪除</button>
+              </div>
+            </div>
+          `;
+          })
+          .join("");
+
+        // 綁定列表「載入編輯」與「刪除」事件
+        listContainer.querySelectorAll("[data-edit-id]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const rec = cachedRecords.find((r) => r.id === btn.dataset.editId);
+            if (!rec) return;
+            const cleanData = stripSystemFields(rec);
+            renderFormForTable(table, cleanData);
+            setEditingState(rec.id, schema.getLabel(rec));
+            statusEl.textContent = `已載入資料至編輯區。`;
+            document.getElementById("editor-card").scrollIntoView({ behavior: "smooth", block: "start" });
+          });
+        });
+
+        listContainer.querySelectorAll("[data-del-id]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const rec = cachedRecords.find((r) => r.id === btn.dataset.delId);
+            if (rec) deleteRecord(rec.id, schema.getLabel(rec));
+          });
+        });
+
+        highlightActiveRow();
+      } catch (err) {
+        listContainer.innerHTML = `<div class="p-4 text-xs text-red-700">讀取失敗：${escapeHTML(err.message)}</div>`;
+      }
+    }
+
+    async function deleteRecord(id, label) {
+      const sb = getSupabase();
+      if (!sb) return alert("尚未設定 Supabase 連線。");
+      if (!confirm(`確定要永久刪除「${label}」嗎？此動作無法復原。`)) return;
+
+      try {
+        statusEl.textContent = "刪除中...";
+        const { error } = await sb.from(sel.value).delete().eq("id", id);
+        if (error) throw error;
+
+        statusEl.textContent = `已成功刪除「${label}」。`;
+        if (editingId === id) {
+          resetToCreateMode();
+        }
+        await loadExistingRecords();
+      } catch (err) {
+        statusEl.textContent = `刪除失敗（請確認已登入管理員帳號）：${err.message}`;
+      }
+    }
+
+    function resetToCreateMode() {
+      setEditingState(null);
+      renderFormForTable(sel.value);
+    }
+
+    // ---------------- 表單渲染與雙向同步 ----------------
+    function renderFormForTable(table, initialData = null) {
+      const schema = SCHEMAS[table];
+      const data = initialData || structuredClone(TEMPLATES[table]);
+
+      dynamicFieldsEl.innerHTML = schema.fields
+        .map((f) => {
+          const val = data[f.key];
+          const span = f.full ? "md:col-span-2" : "";
+          if (f.type === "select") {
+            return `
+              <div class="${span}">
+                <label class="block text-xs text-[#6B5E54] mb-1">${f.label}</label>
+                <select data-field="${f.key}" class="w-full border border-[#E5DDD5] p-2 text-sm bg-white">
+                  ${f.options.map((o) => `<option value="${o.value}" ${String(val) === String(o.value) ? "selected" : ""}>${o.label}</option>`).join("")}
+                </select>
+              </div>`;
+          }
+          if (f.type === "checkbox") {
+            return `
+              <div class="${span} flex items-center gap-2 pt-5">
+                <input type="checkbox" id="chk-${f.key}" data-field="${f.key}" ${val ? "checked" : ""} />
+                <label for="chk-${f.key}" class="text-xs text-[#4A3728]">${f.label}</label>
+              </div>`;
+          }
+          if (f.type === "json") {
+            return `
+              <div class="${span}">
+                <label class="block text-xs text-[#6B5E54] mb-1">${f.label}</label>
+                <textarea data-field="${f.key}" data-type="json" rows="3" class="w-full font-mono-index text-xs border border-[#E5DDD5] p-2 bg-[#FDFBF7]">${JSON.stringify(val ?? [], null, 2)}</textarea>
+              </div>`;
+          }
+          const displayVal = f.type === "array" ? (Array.isArray(val) ? val.join(", ") : "") : (val ?? "");
+          return `
+            <div class="${span}">
+              <label class="block text-xs text-[#6B5E54] mb-1">${f.label}</label>
+              <input type="${f.type === "array" ? "text" : f.type}" data-field="${f.key}" data-type="${f.type}" value="${String(displayVal).replace(/"/g, "&quot;")}" class="w-full border border-[#E5DDD5] p-2 text-sm bg-white focus:outline-none focus:border-[#4A3728]" />
+            </div>`;
+        })
+        .join("");
+
+      if (schema.mdKey) {
+        mdSection.classList.remove("hidden");
+        mdLabel.textContent = schema.mdLabel;
+        mdInput.value = data[schema.mdKey] || "";
+        updatePreview();
+      } else {
+        mdSection.classList.add("hidden");
+        mdInput.value = "";
+      }
+
+      const syncWrap = document.getElementById("gallery-sync-wrap");
+      if (table === "knowledge_posts") {
+        syncWrap.classList.remove("hidden");
+        syncWrap.classList.add("inline-flex");
+      } else {
+        syncWrap.classList.add("hidden");
+        syncWrap.classList.remove("inline-flex");
+      }
+
+      jsonTextarea.value = JSON.stringify(data, null, 2);
+    }
+
+    function collectFormPayload() {
+      const table = sel.value;
+      const schema = SCHEMAS[table];
+      const payload = {};
+
+      schema.fields.forEach((f) => {
+        const el = dynamicFieldsEl.querySelector(`[data-field="${f.key}"]`);
+        if (!el) return;
+        if (f.type === "checkbox") {
+          payload[f.key] = el.checked;
+        } else if (f.type === "number") {
+          payload[f.key] = Number(el.value) || 0;
+        } else if (f.type === "array") {
+          payload[f.key] = el.value.split(/[,，]/).map((s) => s.trim()).filter(Boolean);
+        } else if (f.type === "json") {
+          try {
+            payload[f.key] = JSON.parse(el.value || "[]");
+          } catch {
+            throw new Error(`欄位「${f.label}」的 JSON 格式不正確。`);
+          }
+        } else {
+          payload[f.key] = el.value.trim();
+        }
+      });
+
+      if (schema.mdKey) {
+        payload[schema.mdKey] = mdInput.value;
+      }
+      return payload;
+    }
+
+    // ---------------- 即時預覽與游標插入工具 ----------------
+    function updatePreview() {
+      const raw = mdInput.value.trim();
+      mdPreview.innerHTML = raw
+        ? renderMarkdown(raw)
+        : `<p class="text-xs text-[#6B5E54]">即時預覽區：輸入內容後將自動渲染 Markdown、LaTeX 公式、照片與表格。</p>`;
+    }
+
+    function insertAtCursor(textarea, snippet) {
+      const start = textarea.selectionStart ?? textarea.value.length;
+      const end = textarea.selectionEnd ?? textarea.value.length;
+      textarea.value = textarea.value.slice(0, start) + snippet + textarea.value.slice(end);
+      const nextPos = start + snippet.length;
+      textarea.focus();
+      textarea.setSelectionRange(nextPos, nextPos);
+      updatePreview();
+    }
+
+    mdInput.addEventListener("input", updatePreview);
+    document.querySelectorAll("[data-md-snippet]").forEach((btn) => {
+      btn.addEventListener("click", () => insertAtCursor(mdInput, btn.dataset.mdSnippet));
+    });
+
+    // ---------------- 插入照片與描述照片 ----------------
+    const photoDrawer = document.getElementById("photo-tool-drawer");
+    document.getElementById("btn-toggle-photo-tool").addEventListener("click", () => {
+      photoDrawer.classList.toggle("hidden");
+      document.getElementById("table-tool-drawer").classList.add("hidden");
+    });
+    document.getElementById("close-photo-tool").addEventListener("click", () => photoDrawer.classList.add("hidden"));
+
+    document.getElementById("btn-photo-imgbb").addEventListener("click", async () => {
+      const file = document.getElementById("photo-file-input").files?.[0];
+      if (!file) return alert("請先選擇圖片檔案。");
+      try {
+        statusEl.textContent = "照片上傳至 ImgBB 中...";
+        const url = await uploadImageToImgBB(file);
+        document.getElementById("photo-url-input").value = url;
+        statusEl.textContent = `上傳成功，已自動填入圖片網址：${url}`;
+      } catch (err) {
+        statusEl.textContent = err.message;
+      }
+    });
+
+    document.getElementById("btn-insert-photo").addEventListener("click", () => {
+      const url = document.getElementById("photo-url-input").value.trim();
+      const caption = document.getElementById("photo-caption-input").value.trim() || "典藏照片";
+      if (!url) return alert("請輸入圖片網址或先上傳照片。");
+
+      insertAtCursor(mdInput, `\n\n![${caption}](${url})\n*${caption}*\n\n`);
+
+      if (sel.value === "knowledge_posts" && document.getElementById("photo-add-gallery").checked) {
+        const galleryField = dynamicFieldsEl.querySelector('[data-field="gallery_json"]');
+        if (galleryField) {
+          try {
+            const arr = JSON.parse(galleryField.value || "[]");
+            arr.push({ url, caption });
+            galleryField.value = JSON.stringify(arr, null, 2);
+          } catch {}
+        }
+      }
+
+      document.getElementById("photo-url-input").value = "";
+      document.getElementById("photo-caption-input").value = "";
+      photoDrawer.classList.add("hidden");
+    });
+
+    // ---------------- 插入表格與描述表格 ----------------
+    const tableDrawer = document.getElementById("table-tool-drawer");
+    const tableGridEl = document.getElementById("table-grid-editor");
+
+    function buildTableGrid() {
+      const cols = Math.min(8, Math.max(2, Number(document.getElementById("table-cols-input").value) || 3));
+      const rows = Math.min(15, Math.max(1, Number(document.getElementById("table-rows-input").value) || 2));
+
+      let html = `<table class="w-full border-collapse text-xs bg-white"><thead><tr>`;
+      for (let c = 0; c < cols; c++) {
+        html += `<th class="border border-[#E5DDD5] p-1 bg-[#EFEAE2]"><input type="text" data-cell="h-${c}" placeholder="欄位 ${c + 1}" class="w-full bg-transparent px-1.5 py-1 font-semibold focus:outline-none" /></th>`;
+      }
+      html += `</tr></thead><tbody>`;
+      for (let r = 0; r < rows; r++) {
+        html += `<tr>`;
+        for (let c = 0; c < cols; c++) {
+          html += `<td class="border border-[#E5DDD5] p-1"><input type="text" data-cell="r-${r}-${c}" placeholder="內容" class="w-full px-1.5 py-1 focus:outline-none" /></td>`;
+        }
+        html += `</tr>`;
+      }
+      html += `</tbody></table>`;
+      tableGridEl.innerHTML = html;
+    }
+
+    document.getElementById("btn-toggle-table-tool").addEventListener("click", () => {
+      tableDrawer.classList.toggle("hidden");
+      photoDrawer.classList.add("hidden");
+      if (!tableGridEl.innerHTML) buildTableGrid();
+    });
+    document.getElementById("close-table-tool").addEventListener("click", () => tableDrawer.classList.add("hidden"));
+    document.getElementById("btn-build-table-grid").addEventListener("click", buildTableGrid);
+
+    document.getElementById("btn-insert-table").addEventListener("click", () => {
+      const cols = Math.min(8, Math.max(2, Number(document.getElementById("table-cols-input").value) || 3));
+      const rows = Math.min(15, Math.max(1, Number(document.getElementById("table-rows-input").value) || 2));
+      const caption = document.getElementById("table-caption-input").value.trim();
+
+      const headers = [];
+      for (let c = 0; c < cols; c++) {
+        const val = tableGridEl.querySelector(`[data-cell="h-${c}"]`)?.value.trim() || `欄位 ${c + 1}`;
+        headers.push(val.replace(/\|/g, "\\|"));
+      }
+      const sep = headers.map(() => "---");
+
+      const bodyLines = [];
+      for (let r = 0; r < rows; r++) {
+        const rowCells = [];
+        for (let c = 0; c < cols; c++) {
+          const val = tableGridEl.querySelector(`[data-cell="r-${r}-${c}"]`)?.value.trim() || "—";
+          rowCells.push(val.replace(/\|/g, "\\|"));
+        }
+        bodyLines.push(`| ${rowCells.join(" | ")} |`);
+      }
+
+      const captionBlock = caption ? `\n\n**${caption}**\n\n` : "\n\n";
+      insertAtCursor(mdInput, `${captionBlock}| ${headers.join(" | ")} |\n| ${sep.join(" | ")} |\n${bodyLines.join("\n")}\n\n`);
+      document.getElementById("table-caption-input").value = "";
+      tableDrawer.classList.add("hidden");
+    });
+
+    // ---------------- 模式切換（雙向同步） ----------------
+    document.querySelectorAll("[data-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const nextMode = btn.dataset.mode;
+        if (nextMode === activeMode) return;
+
+        if (nextMode === "json") {
+          try {
+            jsonTextarea.value = JSON.stringify(collectFormPayload(), null, 2);
+          } catch (err) {
+            return alert(err.message);
+          }
+          modeFormPanel.classList.add("hidden");
+          modeJsonPanel.classList.remove("hidden");
+        } else {
+          try {
+            renderFormForTable(sel.value, JSON.parse(jsonTextarea.value));
+          } catch (err) {
+            return alert(`JSON 格式錯誤，無法切回表單模式：${err.message}`);
+          }
+          modeJsonPanel.classList.add("hidden");
+          modeFormPanel.classList.remove("hidden");
+        }
+
+        activeMode = nextMode;
+        document.querySelectorAll("[data-mode]").forEach((b) => {
+          b.className = b === btn ? "btn-hermes px-4 py-2 text-xs font-mono-index" : "btn-editorial px-4 py-2 text-xs font-mono-index";
+        });
+      });
+    });
+
+    // 事件綁定
+    sel.addEventListener("change", () => {
+      recordsSearchEl.value = "";
+      resetToCreateMode();
+      loadExistingRecords();
+    });
+
+    let searchTimer = null;
+    recordsSearchEl.addEventListener("input", () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(loadExistingRecords, 250);
+    });
+
+    document.getElementById("btn-refresh-list").addEventListener("click", loadExistingRecords);
+    document.getElementById("btn-new-record").addEventListener("click", () => {
+      resetToCreateMode();
+      statusEl.textContent = "已切換為新增空白資料模式。";
+    });
+    document.getElementById("btn-cancel-edit").addEventListener("click", () => {
+      resetToCreateMode();
+      statusEl.textContent = "已取消編輯。";
+    });
+    document.getElementById("btn-delete-current").addEventListener("click", () => {
+      if (!editingId) return;
+      const rec = cachedRecords.find((r) => r.id === editingId);
+      const label = rec ? SCHEMAS[sel.value].getLabel(rec) : editingId;
+      deleteRecord(editingId, label);
+    });
+    document.getElementById("btn-reset-template").addEventListener("click", () => {
+      jsonTextarea.value = JSON.stringify(TEMPLATES[sel.value], null, 2);
+    });
+
+    // 底部快速上傳 ImgBB
     document.getElementById("btn-imgbb").addEventListener("click", async () => {
       const file = document.getElementById("imgbb-file").files?.[0];
       if (!file) return alert("請先選擇圖片檔案。");
@@ -88,22 +783,40 @@
       }
     });
 
+    // 送出表單（自動判斷 INSERT 或 UPDATE）
     document.getElementById("dynamic-upload-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const sb = getSupabase();
-      if (!sb) return (statusEl.textContent = "尚未設定 Supabase 連線。");
+      if (!sb) return (statusEl.textContent = "尚未設定 Supabase 連線，請先於 config/app.config.js 填入金鑰。");
+
       try {
-        const payload = JSON.parse(textarea.value);
-        const { error } = await sb.from(sel.value).insert(payload);
-        if (error) throw error;
-        statusEl.textContent = "已成功寫入資料庫！";
+        const rawPayload = activeMode === "form" ? collectFormPayload() : JSON.parse(jsonTextarea.value);
+        const payload = stripSystemFields(rawPayload);
+
+        if (editingId) {
+          statusEl.textContent = "正在更新資料（UPDATE）...";
+          const { error } = await sb.from(sel.value).update(payload).eq("id", editingId);
+          if (error) throw error;
+          statusEl.textContent = "已成功儲存修改！";
+        } else {
+          statusEl.textContent = "正在新增資料（INSERT）...";
+          const { error } = await sb.from(sel.value).insert(payload);
+          if (error) throw error;
+          statusEl.textContent = "已成功新增至 Supabase 資料庫！";
+          resetToCreateMode();
+        }
+
+        await loadExistingRecords();
       } catch (err) {
-        statusEl.textContent = `寫入失敗：${err.message}`;
+        statusEl.textContent = `操作失敗（請確認已登入管理員帳號）：${err.message}`;
       }
     });
 
+    // 初始化
+    resetToCreateMode();
     mountNavbar();
     mountFooter();
+    loadExistingRecords();
   </script>
 </body>
 </html>
