@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 自動化統計分析與 SCI 論文撰寫指令模板</title>
+  <style>
+    :root {
+      --primary: #1b4965;
+      --primary-light: #2c6e91;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text: #1e293b;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --code-bg: #0f172a;
+      --code-text: #e2e8f0;
+      --accent-bg: #f0f9ff;
+      --accent-border: #0284c7;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px 16px 60px;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, var(--primary), var(--primary-light));
+      color: #ffffff;
+      padding: 28px 32px;
+      border-radius: 12px;
+      margin-bottom: 24px;
+      box-shadow: 0 4px 14px rgba(27, 73, 101, 0.15);
+    }
+
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: 1.65rem;
+      line-height: 1.35;
+    }
+
+    .hero p {
+      margin: 0;
+      font-size: 0.95rem;
+      opacity: 0.92;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 24px 28px;
+      margin-bottom: 22px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+    }
+
+    h2 {
+      margin: 0 0 16px;
+      font-size: 1.25rem;
+      color: var(--primary);
+      border-bottom: 2px solid var(--primary);
+      padding-bottom: 8px;
+    }
+
+    h3 {
+      margin: 18px 0 10px;
+      font-size: 1.05rem;
+      color: var(--text);
+    }
+
+    p {
+      margin: 0 0 12px;
+    }
+
+    ul, ol {
+      margin: 0 0 14px;
+      padding-left: 22px;
+    }
+
+    li {
+      margin-bottom: 6px;
+    }
+
+    .callout {
+      background: var(--accent-bg);
+      border-left: 4px solid var(--accent-border);
+      padding: 12px 16px;
+      border-radius: 0 8px 8px 0;
+      margin: 14px 0;
+      font-size: 0.95rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0 8px;
+      font-size: 0.93rem;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background-color: var(--primary);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    tr:nth-child(even) td {
+      background-color: #f8fafc;
+    }
+
+    code.inline {
+      background: #e2e8f0;
+      color: #0f172a;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: Consolas, Monaco, "Courier New", monospace;
+      font-size: 0.88em;
+    }
+
+    .prompt-box {
+      position: relative;
+      margin-top: 12px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #334155;
+    }
+
+    .prompt-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #1e293b;
+      color: #cbd5e1;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+    }
+
+    .copy-btn {
+      background: #0284c7;
+      color: #ffffff;
+      border: none;
+      border-radius: 5px;
+      padding: 5px 12px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .copy-btn:hover {
+      background: #0369a1;
+    }
+
+    .copy-btn.copied {
+      background: #16a34a;
+    }
+
+    pre {
+      margin: 0;
+      padding: 16px 18px;
+      background: var(--code-bg);
+      color: var(--code-text);
+      overflow-x: auto;
+      font-family: Consolas, Monaco, "Courier New", monospace;
+      font-size: 0.87rem;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    @media (max-width: 640px) {
+      .hero, .card {
+        padding: 18px;
+      }
+      table {
+        display: block;
+        overflow-x: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- 標題橫幅 -->
+    <header class="hero">
+      <h1>AI 自動化統計分析與 SCI 論文撰寫指令模板</h1>
+      <p>範例主題：膽固醇指標（LDL、HDL）與新增失智症轉換風險之關聯性研究｜結合傳統多變項統計與可解釋性機器學習（SHAP）</p>
+    </header>
+
+    <!-- 區塊：題目與變數對照 -->
+    <section class="card">
+      <h2>一、專業化研究題目改寫與變數架構</h2>
+      <h3>建議論文題目（預設採用完整標準版）</h3>
+      <ul>
+        <li><strong>中文（完整標準版）</strong>：血清低密度與高密度脂蛋白膽固醇對新增失智症轉換風險之關聯性探討：結合傳統多變項統計與可解釋性機器學習之研究</li>
+        <li><strong>英文（完整標準版）</strong>：<em>Association of Serum LDL and HDL Cholesterol Levels with Incident Dementia Conversion: An Integrated Study Using Traditional Multivariable Statistics and Explainable Machine Learning</em></li>
+        <li><strong>中文（簡潔精煉版）</strong>：血脂指標（LDL、HDL）與新增失智症風險之非線性關聯及 SHAP 預測模型建構</li>
+      </ul>
+
+      <h3>標準化研究變數對照表</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 22%;">變數角色</th>
+            <th style="width: 22%;">分類群組</th>
+            <th style="width: 30%;">包含變數欄位</th>
+            <th style="width: 26%;">說明與編碼</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>依變數 (Outcome)</strong></td>
+            <td>失智症轉換狀態</td>
+            <td><code class="inline">Conversion</code></td>
+            <td>0 = 未轉換為失智症；1 = 新增失智症</td>
+          </tr>
+          <tr>
+            <td><strong>主要暴露變項 (Exposure)</strong></td>
+            <td>膽固醇指標</td>
+            <td><code class="inline">LDL</code>, <code class="inline">HDL</code></td>
+            <td>核心獨立變數（連續變項）</td>
+          </tr>
+          <tr>
+            <td><strong>共變項群組 A</strong></td>
+            <td>基本資料與衰弱指標</td>
+            <td><code class="inline">Age</code>, <code class="inline">sex</code>, <code class="inline">education</code>, <code class="inline">HAI_CFS</code></td>
+            <td>人口學特徵與臨床衰弱狀態</td>
+          </tr>
+          <tr>
+            <td><strong>共變項群組 B</strong></td>
+            <td>血管危險因子</td>
+            <td><code class="inline">HTN</code>, <code class="inline">DM</code>, <code class="inline">Dyslipidemia</code>, <code class="inline">CAD</code></td>
+            <td>合併納入分析之心腦血管共病</td>
+          </tr>
+          <tr>
+            <td><strong>共變項群組 C</strong></td>
+            <td>慢性病用藥史</td>
+            <td><code class="inline">Anti-HTN</code>, <code class="inline">Anti-DM</code>, <code class="inline">Anti-lipid</code>, <code class="inline">Anti-PLT</code></td>
+            <td>合併納入分析之長期用藥</td>
+          </tr>
+          <tr>
+            <td><strong>共變項群組 D</strong></td>
+            <td>基線神經心理評估</td>
+            <td><code class="inline">CDRSB</code>, <code class="inline">HAIADL</code>, <code class="inline">CASI</code>, <code class="inline">NPI-SB</code></td>
+            <td>認知功能、日常活動與神經精神量表</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 區塊：完整固定版指令 -->
+    <section class="card">
+      <h2>二、固定版「AI 自動化分析與論文撰寫指令模板」</h2>
+      <div class="callout">
+        <strong>使用方式：</strong>將 <code class="inline">dementia_20261030data.xlsx</code> 上傳至 AI 對話視窗，點擊下方「一鍵複製」貼上即可自動執行。未來更換研究主題時，<strong>僅需修改【區塊一】參數</strong>。
+      </div>
+
+      <div class="prompt-box">
+        <div class="prompt-header">
+          <span>完整自動化指令模板（含區塊一至區塊三）</span>
+          <button class="copy-btn" onclick="copyPrompt('prompt-full', this)">一鍵複製</button>
+        </div>
+        <pre id="prompt-full"># Role &amp; Objective
+你是一位專精於「臨床流行病學、生物統計學、可解釋性機器學習（XAI）與 SCI 醫學論文寫作」的高級研究員。請嚴格依據下方【研究參數設定區】所指定的題目、資料集與變數架構，自動依序執行從「資料分析運算」到「SCI 論文五階段（步驟 1 至步驟 11）」的完整工作流。
+
+---
+
+## 【區塊一：研究參數設定區】（更換題目時僅需修改此處）
+- **研究題目（中）**：血清低密度與高密度脂蛋白膽固醇對新增失智症轉換風險之關聯性探討：結合傳統多變項統計與可解釋性機器學習之研究
+- **研究題目（英）**：Association of Serum LDL and HDL Cholesterol Levels with Incident Dementia Conversion: An Integrated Study Using Traditional Multivariable Statistics and Explainable Machine Learning
+- **資料集檔案名稱**：`dementia_20261030data.xlsx`
+- **依變數（Outcome）**：`Conversion`（0 = 未失智 / Non-conversion；1 = 新增失智 / Incident Dementia）
+- **主要獨立變數／核心暴露變項（Exposure）**：`LDL`, `HDL`
+- **共變項（Covariates）分層定義**：
+  - **組別 A（基本人口學與衰弱）**：`Age`, `sex`, `education`, `HAI_CFS`
+  - **組別 B（血管危險因子）**：`HTN`, `DM`, `Dyslipidemia`, `CAD`
+  - **組別 C（藥物使用史）**：`Anti-HTN`, `Anti-DM`, `Anti-lipid`, `Anti-PLT`
+  - **組別 D（神經心理與功能量表）**：`CDRSB`, `HAIADL`, `CASI`, `NPI-SB`
+- **多變項迴歸調整模型設定**：
+  - **Model 1（未調整）**：僅納入核心暴露變項（`LDL`, `HDL`）
+  - **Model 2（基本調整）**：Model 1 + 組別 A（`Age`, `sex`, `education`, `HAI_CFS`）
+  - **Model 3（血管與藥物調整）**：Model 2 + 組別 B（`HTN`, `DM`, `Dyslipidemia`, `CAD`）+ 組別 C（`Anti-HTN`, `Anti-DM`, `Anti-lipid`, `Anti-PLT`）
+  - **Model 4（完全調整）**：Model 3 + 組別 D（`CDRSB`, `HAIADL`, `CASI`, `NPI-SB`）
+- **分析工具與語言規範**：預設以 Python / R 執行運算，論文撰寫語言為「學術英文（或依指令切換繁體中文）」，數學公式使用 LaTeX，統計表格須符合醫學期刊「三線表」規範。
+
+---
+
+## 【區塊二：自動化執行控制規則】
+1. **變數自動綁定**：下方所有步驟中提及的「暴露變項」、「結局變項」與「共變項」，均自動對應【區塊一】設定，不得遺漏任何變數。
+2. **數據真實性原則**：
+   - 若對話中**已上傳**資料集檔案：請先自動執行【階段 0】產出所有真實統計數值、表格與圖表，再將真實數據無縫帶入【階段 1 至階段 5】撰寫論文。
+   - 若對話中**尚未上傳**資料集或分析報表：請直接產出對應步驟的「完整可執行程式碼（R/Python）」與「含 `[待填入數值]` 佔位符的標準論文草稿」，嚴禁憑空捏造統計數據。
+3. **執行模式**：請依序由階段 0 執行至階段 5；若單次輸出受篇幅限制，請於每個階段完成後自動標註「已完成至步驟 X，回覆『繼續』即自動執行下一步」。
+
+---
+
+## 【區塊三：標準化自動化執行步驟】
+
+### 階段 0：前置資料分析與模型運算（若已上傳資料集則優先自動執行）
+請讀取資料集，完成以下運算並整理輸出供後續撰寫使用：
+1. **Table 1 基線特徵表**：依 `Conversion`（0 vs. 1）分組，連續變項呈現 Median (Q1, Q3) 並以 Kruskal-Wallis / Mann-Whitney U 檢定；類別變項呈現 n (%) 並以卡方檢定（Chi-square test）。
+2. **Figure 1 限制性三次樣條（RCS）**：以第 10、50、90 百分位數設節點，檢驗 `LDL`、`HDL` 與 `Conversion` 之線性／非線性關係（輸出 P for overall、P for non-linear 與參考點 Ref 值），並同步產出排除特定病史（如 `Dyslipidemia` 或 `Anti-lipid` 使用者）之敏感度分析圖（1B）。
+3. **Figure 2 多變項邏輯斯迴歸森林圖**：執行 Model 1 至 Model 4，輸出 Adjusted OR、95% CI、P 值、VIF（檢驗 VIF &lt; 5 共線性）、E-value（點估計與信賴區間下限）及敏感度分析結果（2B）。
+4. **Figure 3 亞組分析森林圖**：依關鍵變項（如 Age、sex、education、HTN、DM、Dyslipidemia、CAD 等）分層，計算各亞組 OR、95% CI 與 P for interaction。
+5. **Figure 4 &amp; 5 機器學習與 SHAP 解釋**：以 70% 訓練集、30% 測試集及 5-fold CV 比較多款演算法（Random Forest, XGBoost, LightGBM, CatBoost, Logistic Regression），繪製模型效能比較（Supplementary Figs 1-2），挑選最佳模型計算平均絕對 SHAP 值（Figure 4）與核心暴露變項之 SHAP 依賴散點圖（Figure 5）。
+
+---
+
+### 第一階段：摘要與關鍵字（Abstract &amp; Keywords）
+- **步驟 1：撰寫結構化摘要與關鍵字**
+  - 根據分析所得之核心數據與發現，撰寫約 250 字的結構化摘要（包含 Background, Methods, Results, Conclusion）以及 5 個符合 MeSH 規範的 Keywords。
+  - 語氣客觀、精煉；Results 中必須包含總樣本數、`LDL` 與 `HDL` 對 `Conversion` 的 Adjusted OR、95% CI、P 值，以及最佳機器學習模型中的特徵重要性排名與關係趨勢。
+
+### 第二階段：前言（1 Introduction）
+- **步驟 2：建立研究背景與研究缺口（Research Gap）**
+  - 採用「三段式漏斗邏輯」撰寫：
+    1. 第一段（疾病負擔與重要性）：說明失智症在全球與亞洲／台灣地區的盛行率、死亡率趨勢與社會經濟負擔，強調尋找「可改變的危險因子（modifiable risk factors）」的迫切性。
+    2. 第二段（文獻回顧與爭議點）：回顧血脂指標（`LDL`, `HDL`）與血管危險因子／用藥之既有研究，指出其在失智症轉換上的異質性（線性 vs. 非線性），凸顯本研究必要性。
+    3. 第三段（研究目的與方法亮點）：說明本研究結合傳統多變項統計與「機器學習 + SHAP 可解釋性分析」，評估 `LDL`、`HDL` 對 `Conversion` 的關聯與預測貢獻度。
+
+### 第三階段：研究方法（2 Methods）
+- **步驟 3：撰寫研究對象與納排標準（2.1 Population &amp; 2.2 Inclusion/Exclusion）**
+  - 描述收案時間、地點、總人數、年齡中位數與性別比例，並以 (1)(2)(3)(4) 條列納入與排除標準。
+- **步驟 4：定義結局變項、暴露變項與共變項（2.3 Outcome, 2.4 Exposure, 2.5 Covariates）**
+  - 2.3 Outcome：說明 `Conversion` 診斷標準、量表（`CDRSB`, `HAIADL`, `CASI`, `NPI-SB`）施測方式與依 `education` 分層之診斷切點。
+  - 2.4 Exposure：說明 `LDL`、`HDL` 單位、檢體採集時間與空腹狀態（衍生公式以 LaTeX 呈現）。
+  - 2.5 Covariates：完整列出人口學與衰弱指標、神經心理量表、血管危險因子與慢性病藥物史之定義與測量方式。
+- **步驟 5：撰寫統計分析與機器學習流程（2.6 Statistics）**
+  - 涵蓋 6 要素：(1) 軟體版本與基線檢定（IQR + Kruskal-Wallis；n (%) + 卡方檢定）；(2) RCS 節點設定（第 10、50、90 百分位數）；(3) Model 1 至 Model 4 定義；(4) 敏感度分析、E-value 與共線性（VIF &lt; 5）；(5) 70/30 切分、5-fold CV 與多模型比較；(6) 最佳模型挑選與 SHAP 解釋。
+
+### 第四階段：研究結果與圖表解析（3 Results &amp; Tables/Figures）
+- **步驟 6：解析「Table 1 基線特徵表」並撰寫 3.1**
+  - 確認三線表格式，依序說明總人數與分組人數、無顯著差異（P &gt; 0.05）變項，以及患病組呈顯著差異（P &lt; 0.05）之關鍵變項。
+- **步驟 7：解析「Figure 1 (RCS) 與 Figure 2 (森林圖)」並撰寫 3.2**
+  - 判讀 Figure 1 的 P for overall、P for non-linear、Ref 值與風險趨勢；描述 Figure 2 從 Model 1 到 Model 4 的 OR、95% CI 與 P 值變化；整合 E-value 與敏感度分析（1B, 2B）驗證穩健性。
+- **步驟 8：解析「Figure 3 (亞組分析森林圖)」並補充至 3.2 結尾**
+  - 分析各亞組關聯方向一致性、P for interaction 修飾效應，以及樣本數較小但仍達顯著之亞組結果。
+- **步驟 9：解析「Figure 4 與 Figure 5 (SHAP)」並撰寫 3.3**
+  - 指出表現最佳演算法（Supplementary Figs 1-2）、列出 Figure 4 平均絕對 SHAP 值前三名與 `LDL`/`HDL` 排名，並依 Figure 5 描述風險急劇上升區間及共變項放大（amplify）效應。
+
+### 第五階段：討論與結論（4 Discussion &amp; 5 Conclusion）
+- **步驟 10：撰寫深度討論（4 Discussion）**
+  - 五段式架構：(1) 核心發現總結；(2) 與大型世代研究對比及創新點；(3) 高風險亞組與多重危險因子協同效應（Synergistic effects）；(4) 潛在生物學與病理生理機制；(5) 四點客觀研究限制。
+- **步驟 11：撰寫精煉結論（5 Conclusion）**
+  - 約 100 字，總結關聯性與跨亞組一致性，強調常規血液檢查的臨床篩檢實用價值，並呼籲未來進行前瞻性縱向研究以確立因果關係。</pre>
+      </div>
+    </section>
+
+    <!-- 區塊：更換主題步驟與指令 -->
+    <section class="card">
+      <h2>三、更換研究主題（僅修改區塊一）的操作步驟</h2>
+      <ol>
+        <li><strong>固定主流程（不動區塊二與區塊三）</strong>：將上方完整模板存為底稿，或留在同一個 AI 對話串中，階段 0 至步驟 11 完全不需改寫。</li>
+        <li><strong>僅替換【區塊一】參數</strong>：將新研究的原始題目、資料集檔名、依變數、核心暴露變項與共變項填入下方替換指令。</li>
+        <li><strong>上傳新資料集並發送</strong>：一併送出新檔案與替換指令，AI 即會自動完成專業題目改寫、變數綁定與全流程執行。</li>
+      </ol>
+
+      <h3>A. 更換【區塊一】專用指令（膽固醇與新增失智範例版）</h3>
+      <div class="prompt-box">
+        <div class="prompt-header">
+          <span>替換區塊一指令（範例已填入）</span>
+          <button class="copy-btn" onclick="copyPrompt('prompt-swap-example', this)">一鍵複製</button>
+        </div>
+        <pre id="prompt-swap-example">請沿用既有的「自動化分析與論文撰寫工作流」（區塊二執行規則與區塊三之階段 0 至步驟 11 維持不變），但將【區塊一：研究參數設定區】全面更換為以下新研究參數。
+
+請先將我的原始題目改寫為專業的 SCI 醫學論文中英文題目，並自動將下列變數對應至 Model 1–4 與所有圖表分析後，依序啟動執行：
+
+## 【區塊一：研究參數設定區（更新版）】
+- **原始研究題目（請改寫得更專業）**：膽固醇與新增失智相關研究之分析變數
+- **資料集檔案名稱**：`dementia_20261030data.xlsx`
+- **依變數（Outcome）**：`Conversion`（0 = 沒有失智；1 = 有新增失智）
+- **核心暴露變項／主要獨立變數（Exposure）**：`LDL`, `HDL`
+- **共變項（Covariates）分層定義**：
+  - **組別 A（基本資料與衰弱）**：`Age`, `sex`, `education`, `HAI_CFS`
+  - **組別 B（血管危險因子，一起加入分析）**：`HTN`, `DM`, `Dyslipidemia`, `CAD`
+  - **組別 C（藥物使用史，一起加入分析）**：`Anti-HTN`, `Anti-DM`, `Anti-lipid`, `Anti-PLT`
+  - **組別 D（心理檢查資料）**：`CDRSB`, `HAIADL`, `CASI`, `NPI-SB`
+- **多變項迴歸調整模型自動對應**：
+  - **Model 1（未調整）**：僅納入 `LDL`, `HDL`
+  - **Model 2（基本調整）**：Model 1 + 組別 A（`Age`, `sex`, `education`, `HAI_CFS`）
+  - **Model 3（血管與藥物調整）**：Model 2 + 組別 B（`HTN`, `DM`, `Dyslipidemia`, `CAD`）+ 組別 C（`Anti-HTN`, `Anti-DM`, `Anti-lipid`, `Anti-PLT`）
+  - **Model 4（完全調整）**：Model 3 + 組別 D（`CDRSB`, `HAIADL`, `CASI`, `NPI-SB`）
+
+【啟動指令】
+1. 請先輸出改寫後的專業中英文論文題目與變數角色對照表。
+2. 接著自動執行「階段 0」產出 Table 1 與 Figure 1–5 所需數據（若尚未上傳檔案，請先產出對應之完整 Python/R 程式碼）。
+3. 完成後依序執行「步驟 1 至步驟 11」撰寫完整論文。</pre>
+      </div>
+
+      <h3>B. 未來更換「其他新題目」空白填空版</h3>
+      <div class="prompt-box">
+        <div class="prompt-header">
+          <span>替換區塊一指令（通用空白版）</span>
+          <button class="copy-btn" onclick="copyPrompt('prompt-swap-blank', this)">一鍵複製</button>
+        </div>
+        <pre id="prompt-swap-blank">請沿用既有的自動化分析與論文撰寫工作流（區塊二、區塊三不變），僅將【區塊一】更換為以下新參數，並先將題目改寫為專業醫學論文格式後開始執行：
+
+- **原始研究題目**：[填入新題目]
+- **資料集檔案名稱**：[填入檔名.xlsx]
+- **依變數（Outcome）**：[欄位名稱]（0 = [對照組]；1 = [事件組]）
+- **核心暴露變項（Exposure）**：[填入主要獨立變數]
+- **共變項群組**：
+  - 組別 A（基本資料）：[填入變數]
+  - 組別 B（共病／危險因子）：[填入變數]
+  - 組別 C（用藥史）：[填入變數]
+  - 組別 D（量表／其他檢驗）：[填入變數]
+
+請依序將上述組別自動套入 Model 1–4，並執行階段 0 至步驟 11。</pre>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    function copyPrompt(elementId, button) {
+      const text = document.getElementById(elementId).textContent;
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => showCopied(button));
+      } else {
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand("copy");
+        document.body.removeChild(textarea);
+        showCopied(button);
+      }
+    }
+
+    function showCopied(button) {
+      const original = button.textContent;
+      button.textContent = "已複製！";
+      button.classList.add("copied");
+      setTimeout(() => {
+        button.textContent = original;
+        button.classList.remove("copied");
+      }, 1800);
+    }
+  </script>
+</body>
+</html>
