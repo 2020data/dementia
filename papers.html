@@ -27,30 +27,43 @@
       <!-- 左側：研究類別（保留） -->
       <div id="papers-sidebar" class="lg:col-span-1"></div>
 
-      <!-- 右側：篩選列 + 卡片網格 -->
+      <!-- 右側：篩選列 + 同頁全文閱讀區 + 卡片網格 -->
       <div class="lg:col-span-3 space-y-6">
         <div id="papers-filter"></div>
+
+        <!-- 同頁內嵌論文全文閱讀區（取代獨立 Modal 視窗） -->
+        <article
+          id="paper-detail-panel"
+          class="hidden hairline-box bg-white overflow-hidden scroll-mt-24 shadow-sm"
+          aria-live="polite"
+          aria-labelledby="detail-paper-title"
+        >
+          <!-- 閱讀區頂部列 -->
+          <div class="flex flex-wrap items-center justify-between gap-3 px-6 py-4 bg-[#FAF7F2] hairline-b">
+            <div id="detail-paper-badges" class="flex flex-wrap items-center gap-2 font-mono-index text-xs"></div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <div id="detail-paper-doi"></div>
+              <button type="button" id="btn-scroll-list" class="btn-editorial px-3 py-1 text-xs font-mono-index">
+                論文列表 ↓
+              </button>
+              <button type="button" id="btn-close-detail" class="btn-editorial px-3 py-1 text-xs font-mono-index" aria-label="收合全文">
+                收合全文 ×
+              </button>
+            </div>
+          </div>
+
+          <!-- 論文全文內容 -->
+          <div id="detail-paper-body" class="p-6 sm:p-8 space-y-5"></div>
+
+          <!-- 上一篇 / 下一篇切換列 -->
+          <div id="detail-paper-nav" class="px-6 py-4 bg-[#FAF7F2] hairline-t flex flex-wrap items-center justify-between gap-3"></div>
+        </article>
+
+        <!-- 論文卡片網格 -->
         <div id="papers-list" class="grid sm:grid-cols-2 xl:grid-cols-3 gap-5"></div>
       </div>
     </div>
   </main>
-
-  <!-- 論文全文閱讀 Modal -->
-  <div id="paper-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#1C1917]/65 backdrop-blur-[2px] p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="modal-paper-title">
-    <div class="bg-white border border-[#E5DDD5] w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
-      <!-- 固定頂部列 -->
-      <div class="flex items-center justify-between gap-3 px-6 py-4 bg-[#FAF7F2] hairline-b shrink-0">
-        <div id="modal-paper-badges" class="flex flex-wrap items-center gap-2 font-mono-index text-xs"></div>
-        <div class="flex items-center gap-2 shrink-0">
-          <div id="modal-paper-doi"></div>
-          <button type="button" id="btn-close-modal" class="btn-editorial px-3 py-1 text-xs font-mono-index" aria-label="關閉視窗">關閉 ×</button>
-        </div>
-      </div>
-
-      <!-- 可捲動全文內容 -->
-      <div id="modal-paper-body" class="p-6 sm:p-8 overflow-y-auto space-y-5"></div>
-    </div>
-  </div>
 
   <div id="site-footer"></div>
 
@@ -67,11 +80,14 @@
 
     const state = { year: "ALL", categoryId: "ALL", search: "" };
     let currentPapers = [];
+    let activePaperIndex = -1;
 
-    const modalEl = document.getElementById("paper-modal");
-    const modalBadgesEl = document.getElementById("modal-paper-badges");
-    const modalDoiEl = document.getElementById("modal-paper-doi");
-    const modalBodyEl = document.getElementById("modal-paper-body");
+    const listEl = document.getElementById("papers-list");
+    const detailPanelEl = document.getElementById("paper-detail-panel");
+    const detailBadgesEl = document.getElementById("detail-paper-badges");
+    const detailDoiEl = document.getElementById("detail-paper-doi");
+    const detailBodyEl = document.getElementById("detail-paper-body");
+    const detailNavEl = document.getElementById("detail-paper-nav");
 
     // 取得卡片縮圖：優先讀取封面欄位，否則自動擷取內文第一張圖片
     function getPaperCoverUrl(paper) {
@@ -103,25 +119,46 @@
       return plain.length > maxLen ? `${plain.slice(0, maxLen)}...` : plain;
     }
 
-    // 開啟全文閱讀視窗
-    function openPaperModal(paper) {
+    // 同步卡片選中樣式（不需重繪圖片）
+    function updateCardSelectionUI() {
+      listEl.querySelectorAll("[data-paper-index]").forEach((card) => {
+        const isActive = Number(card.dataset.paperIndex) === activePaperIndex;
+        card.setAttribute("aria-pressed", isActive ? "true" : "false");
+        card.classList.toggle("border-[#F37021]", isActive);
+        card.classList.toggle("ring-1", isActive);
+        card.classList.toggle("ring-[#F37021]", isActive);
+
+        const activeBadge = card.querySelector("[data-active-badge]");
+        if (activeBadge) activeBadge.classList.toggle("hidden", !isActive);
+
+        const readHint = card.querySelector("[data-read-hint]");
+        if (readHint) readHint.textContent = isActive ? "正在閱讀 ↑" : "閱讀全文 →";
+      });
+    }
+
+    // 在同一頁展開指定論文全文
+    function openPaperDetail(index, { shouldScroll = true } = {}) {
+      const paper = currentPapers[index];
+      if (!paper) return;
+
+      activePaperIndex = index;
       const cat = getCategoryById("papers", paper.category_id);
       const tags = Array.isArray(paper.tags) ? paper.tags : [];
       const explicitCover = paper.cover_url || paper.thumbnail_url || paper.image_url || "";
       const hasExplicitCover = isSafeHttpUrl(explicitCover);
 
-      modalBadgesEl.innerHTML = `
+      detailBadgesEl.innerHTML = `
         <span class="px-2 py-0.5 bg-[#1C1917] text-white">${escapeHTML(String(paper.year ?? ""))}</span>
         <span class="px-2 py-0.5 bg-[#EFEAE2] text-[#4A3728]">${escapeHTML(cat?.code || paper.category_id || "")} · ${escapeHTML(cat?.label || "")}</span>
       `;
 
-      modalDoiEl.innerHTML = isSafeHttpUrl(paper.doi_url)
+      detailDoiEl.innerHTML = isSafeHttpUrl(paper.doi_url)
         ? `<a href="${escapeHTML(paper.doi_url)}" target="_blank" rel="noopener noreferrer" class="btn-editorial px-3 py-1 text-xs font-mono-index inline-flex items-center gap-1.5">DOI / 原文 ${ICONS.external}</a>`
         : "";
 
-      modalBodyEl.innerHTML = `
+      detailBodyEl.innerHTML = `
         <div class="space-y-2 pb-4 hairline-b">
-          <h2 id="modal-paper-title" class="font-serif-editorial text-2xl sm:text-3xl text-[#1C1917] leading-snug">${escapeHTML(paper.title || "")}</h2>
+          <h2 id="detail-paper-title" class="font-serif-editorial text-2xl sm:text-3xl text-[#1C1917] leading-snug">${escapeHTML(paper.title || "")}</h2>
           ${paper.authors ? `<p class="text-sm text-[#4A3728]"><strong>作者：</strong>${escapeHTML(paper.authors)}</p>` : ""}
           ${paper.journal ? `<p class="text-sm text-[#6B5E54] italic">${escapeHTML(paper.journal)}</p>` : ""}
         </div>
@@ -129,7 +166,7 @@
         ${
           hasExplicitCover
             ? `<figure class="border border-[#E5DDD5] bg-[#FAF7F2] overflow-hidden">
-                 <img src="${escapeHTML(explicitCover)}" alt="${escapeHTML(paper.title || "論文配圖")}" class="w-full max-h-[380px] object-cover" />
+                 <img src="${escapeHTML(explicitCover)}" alt="${escapeHTML(paper.title || "論文配圖")}" class="w-full max-h-[380px] object-cover" onerror="this.parentElement.style.display='none';" />
                </figure>`
             : ""
         }
@@ -147,24 +184,50 @@
         }
       `;
 
-      modalBodyEl.scrollTop = 0;
-      modalEl.classList.remove("hidden");
-      modalEl.classList.add("flex");
-      document.body.style.overflow = "hidden";
+      // 上一篇 / 下一篇按鈕
+      const hasPrev = index > 0;
+      const hasNext = index < currentPapers.length - 1;
+      detailNavEl.innerHTML = `
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-prev-paper" class="btn-editorial px-3 py-1.5 text-xs font-mono-index ${hasPrev ? "" : "opacity-40 cursor-not-allowed"}" ${hasPrev ? "" : "disabled"}>
+            ← 上一篇
+          </button>
+          <button type="button" id="btn-next-paper" class="btn-editorial px-3 py-1.5 text-xs font-mono-index ${hasNext ? "" : "opacity-40 cursor-not-allowed"}" ${hasNext ? "" : "disabled"}>
+            下一篇 →
+          </button>
+        </div>
+        <span class="font-mono-index text-[11px] text-[#6B5E54]">第 ${index + 1} / ${currentPapers.length} 篇</span>
+      `;
+
+      const prevBtn = document.getElementById("btn-prev-paper");
+      const nextBtn = document.getElementById("btn-next-paper");
+      if (prevBtn && hasPrev) prevBtn.addEventListener("click", () => openPaperDetail(index - 1));
+      if (nextBtn && hasNext) nextBtn.addEventListener("click", () => openPaperDetail(index + 1));
+
+      detailPanelEl.classList.remove("hidden");
+      updateCardSelectionUI();
+
+      if (shouldScroll) {
+        detailPanelEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
     }
 
-    function closePaperModal() {
-      modalEl.classList.add("hidden");
-      modalEl.classList.remove("flex");
-      document.body.style.overflow = "";
+    function closePaperDetail() {
+      activePaperIndex = -1;
+      detailPanelEl.classList.add("hidden");
+      detailBodyEl.innerHTML = "";
+      detailNavEl.innerHTML = "";
+      updateCardSelectionUI();
     }
 
-    document.getElementById("btn-close-modal").addEventListener("click", closePaperModal);
-    modalEl.addEventListener("click", (e) => {
-      if (e.target === modalEl) closePaperModal();
+    document.getElementById("btn-close-detail").addEventListener("click", closePaperDetail);
+    document.getElementById("btn-scroll-list").addEventListener("click", () => {
+      listEl.scrollIntoView({ behavior: "smooth", block: "start" });
     });
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !modalEl.classList.contains("hidden")) closePaperModal();
+      if (e.key === "Escape" && !detailPanelEl.classList.contains("hidden")) {
+        closePaperDetail();
+      }
     });
 
     async function init() {
@@ -200,7 +263,7 @@
     }
 
     async function loadPapers() {
-      const listEl = document.getElementById("papers-list");
+      closePaperDetail();
       const { data } = await fetchPapers(state);
       currentPapers = data || [];
 
@@ -241,6 +304,7 @@
               data-paper-index="${idx}"
               tabindex="0"
               role="button"
+              aria-pressed="false"
               class="group hairline-box bg-white flex flex-col overflow-hidden cursor-pointer transition-all duration-200 hover:border-[#F37021] hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[#F37021]"
             >
               <!-- 圖片預覽區 -->
@@ -250,6 +314,7 @@
                   <span class="px-2 py-0.5 bg-[#1C1917]/90 text-white">${yearStr}</span>
                   <span class="px-2 py-0.5 bg-white/95 text-[#4A3728] border border-[#E5DDD5]">${catCode}</span>
                 </div>
+                <span data-active-badge class="hidden absolute top-2.5 right-2.5 px-2 py-0.5 bg-[#F37021] text-white font-mono-index text-[10px]">閱讀中</span>
               </div>
 
               <!-- 標題與摘要區 -->
@@ -278,7 +343,7 @@
                       .join("")}
                     ${tags.length > 2 ? `<span class="font-mono-index text-[10px] text-[#6B5E54]">+${tags.length - 2}</span>` : ""}
                   </div>
-                  <span class="font-mono-index text-[11px] text-[#F37021] shrink-0 group-hover:translate-x-0.5 transition-transform">閱讀全文 →</span>
+                  <span data-read-hint class="font-mono-index text-[11px] text-[#F37021] shrink-0 group-hover:translate-x-0.5 transition-transform">閱讀全文 →</span>
                 </div>
               </div>
             </article>
@@ -286,12 +351,9 @@
         })
         .join("");
 
-      // 綁定卡片點擊與鍵盤 Enter 開啟全文
+      // 綁定卡片點擊與鍵盤 Enter / 空白鍵在同一頁展開全文
       listEl.querySelectorAll("[data-paper-index]").forEach((card) => {
-        const open = () => {
-          const paper = currentPapers[Number(card.dataset.paperIndex)];
-          if (paper) openPaperModal(paper);
-        };
+        const open = () => openPaperDetail(Number(card.dataset.paperIndex));
         card.addEventListener("click", open);
         card.addEventListener("keydown", (e) => {
           if (e.key === "Enter" || e.key === " ") {
