@@ -51,17 +51,24 @@
         </div>
       </div>
 
-      <!-- 既有資料搜尋與列表 -->
+      <!-- 既有資料搜尋、大類別篩選與列表 -->
       <div class="pt-4 hairline-t space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-2">
             <span class="font-mono-index text-xs text-[#4A3728] font-semibold">既有資料列表</span>
             <span id="records-count" class="font-mono-index text-[11px] text-[#6B5E54]"></span>
           </div>
-          <input type="search" id="records-search" placeholder="搜尋既有資料標題、詞條或作者..." class="w-full sm:w-72 border border-[#E5DDD5] bg-[#FAF7F2] px-3 py-1.5 text-xs focus:outline-none focus:border-[#4A3728]" />
+          <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <select id="records-category-filter" class="border border-[#E5DDD5] bg-[#FAF7F2] px-2.5 py-1.5 text-xs text-[#4A3728] focus:outline-none focus:border-[#4A3728]">
+              <option value="">全部大類別</option>
+            </select>
+            <input type="search" id="records-search" placeholder="搜尋標題、詞條或作者..." class="flex-1 sm:w-60 border border-[#E5DDD5] bg-[#FAF7F2] px-3 py-1.5 text-xs focus:outline-none focus:border-[#4A3728]" />
+          </div>
         </div>
 
-        <div id="records-list-container" class="border border-[#E5DDD5] bg-[#FDFBF7] max-h-64 overflow-y-auto divide-y divide-[#E5DDD5]">
+        <p class="text-[11px] text-[#6B5E54]">提示：可直接使用列表右側的「大類別下拉選單」將文章快速移動至不同大類別，無需重新開啟編輯器。</p>
+
+        <div id="records-list-container" class="border border-[#E5DDD5] bg-[#FDFBF7] max-h-72 overflow-y-auto divide-y divide-[#E5DDD5]">
           <div class="p-4 text-xs text-[#6B5E54]">載入既有資料中...</div>
         </div>
       </div>
@@ -100,33 +107,43 @@
               </div>
             </div>
 
-            <!-- 工具抽屜 1：插入照片與描述照片 -->
+            <!-- 工具抽屜 1：插入照片與描述照片（升級進度與狀態顯示） -->
             <div id="photo-tool-drawer" class="hidden saddle-stitch p-4 bg-[#FDFBF7] space-y-3">
               <div class="flex items-center justify-between">
                 <span class="font-mono-index text-xs text-[#F37021]">[INSERT PHOTO & CAPTION]</span>
                 <button type="button" id="close-photo-tool" class="text-xs text-[#6B5E54] hover:text-[#1C1917]">收合 ×</button>
               </div>
+
+              <!-- 直覺選檔與上傳區 -->
+              <div class="border border-dashed border-[#D6CBC0] bg-white p-3.5 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div class="flex items-center gap-2">
+                    <label for="photo-file-input" class="btn-editorial px-3 py-1.5 cursor-pointer">1. 選擇照片檔案</label>
+                    <input type="file" id="photo-file-input" accept="image/*" class="hidden" />
+                    <span id="photo-file-name" class="text-[#6B5E54] truncate max-w-[220px]">尚未選擇檔案（支援 JPG / PNG / WebP，上限 10MB）</span>
+                  </div>
+                  <button type="button" id="btn-photo-imgbb" class="btn-hermes px-3.5 py-1.5 text-xs">2. 上傳至 ImgBB</button>
+                </div>
+                <!-- 上傳進度與結果回饋面板 -->
+                <div id="photo-upload-feedback" class="hidden"></div>
+              </div>
+
               <div class="grid sm:grid-cols-2 gap-3 text-xs">
                 <div>
-                  <label class="block text-[#6B5E54] mb-1">圖片網址（或由下方上傳 ImgBB）</label>
-                  <input type="url" id="photo-url-input" placeholder="https://..." class="w-full border border-[#E5DDD5] p-2 bg-white" />
+                  <label class="block text-[#6B5E54] mb-1">圖片網址（上傳成功將自動填入，亦可手動貼上）</label>
+                  <input type="url" id="photo-url-input" placeholder="https://..." class="w-full border border-[#E5DDD5] p-2 bg-white focus:outline-none focus:border-[#4A3728]" />
                 </div>
                 <div>
                   <label class="block text-[#6B5E54] mb-1">照片描述／圖說</label>
-                  <input type="text" id="photo-caption-input" placeholder="例如：圖 01｜類澱粉蛋白正子斷層掃描對照" class="w-full border border-[#E5DDD5] p-2 bg-white" />
+                  <input type="text" id="photo-caption-input" placeholder="例如：圖 01｜類澱粉蛋白正子斷層掃描對照" class="w-full border border-[#E5DDD5] p-2 bg-white focus:outline-none focus:border-[#4A3728]" />
                 </div>
               </div>
-              <div class="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs">
-                <div class="flex items-center gap-2">
-                  <input type="file" id="photo-file-input" accept="image/*" class="text-xs max-w-[200px]" />
-                  <button type="button" id="btn-photo-imgbb" class="btn-editorial px-3 py-1.5">上傳至 ImgBB</button>
-                </div>
-                <div class="flex items-center gap-3">
-                  <label id="gallery-sync-wrap" class="hidden items-center gap-1.5 text-[#4A3728]">
-                    <input type="checkbox" id="photo-add-gallery" checked /> 同步加入文末照片牆
-                  </label>
-                  <button type="button" id="btn-insert-photo" class="btn-hermes px-4 py-1.5">插入照片至內文</button>
-                </div>
+
+              <div class="flex flex-wrap items-center justify-end gap-3 pt-1 text-xs">
+                <label id="gallery-sync-wrap" class="hidden items-center gap-1.5 text-[#4A3728]">
+                  <input type="checkbox" id="photo-add-gallery" checked /> 同步加入文末照片牆
+                </label>
+                <button type="button" id="btn-insert-photo" class="btn-hermes px-4 py-1.5">3. 插入照片至內文</button>
               </div>
             </div>
 
@@ -185,15 +202,26 @@
           <textarea id="json-payload" rows="16" class="w-full font-mono-index text-xs border border-[#E5DDD5] p-3 bg-[#FDFBF7] focus:outline-none focus:border-[#4A3728]"></textarea>
         </div>
 
-        <!-- 底部提交與圖床快捷列 -->
-        <div class="flex flex-wrap items-center justify-between gap-3 pt-4 hairline-t">
-          <div class="flex items-center gap-2 text-xs">
-            <input type="file" id="imgbb-file" accept="image/*" class="text-xs max-w-[190px]" />
-            <button type="button" id="btn-imgbb" class="btn-editorial px-3 py-1.5">快速上傳 ImgBB 取得網址</button>
+        <!-- 底部快速圖床工具 + 提交按鈕 -->
+        <div class="space-y-3 pt-4 hairline-t">
+          <div class="p-3.5 bg-[#FAF7F2] border border-[#E5DDD5] space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2">
+                <span class="font-mono-index text-[#4A3728] font-semibold">[快速圖床工具]</span>
+                <label for="imgbb-file" class="btn-editorial px-3 py-1 cursor-pointer bg-white">選擇圖片</label>
+                <input type="file" id="imgbb-file" accept="image/*" class="hidden" />
+                <span id="quick-file-name" class="text-[#6B5E54] truncate max-w-[200px]">尚未選擇圖片</span>
+              </div>
+              <button type="button" id="btn-imgbb" class="btn-editorial px-3.5 py-1.5 bg-white">上傳 ImgBB 取得網址</button>
+            </div>
+            <div id="quick-upload-feedback" class="hidden"></div>
           </div>
-          <button type="submit" id="btn-submit-record" class="btn-hermes px-6 py-2.5 text-sm">新增至 Supabase 資料庫</button>
+
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <p id="upload-status" class="text-xs font-mono-index text-[#4A3728]"></p>
+            <button type="submit" id="btn-submit-record" class="btn-hermes px-6 py-2.5 text-sm">新增至 Supabase 資料庫</button>
+          </div>
         </div>
-        <p id="upload-status" class="text-xs font-mono-index text-[#4A3728]"></p>
       </form>
     </section>
   </main>
@@ -221,6 +249,8 @@
       glossary_terms: {
         mdKey: "detail_md",
         mdLabel: "詳細白話解釋與公式（detail_md · Markdown + LaTeX）",
+        categoryKey: "category_id",
+        categoryOptions: TAXONOMY.glossary.map((c) => ({ value: c.id, label: `${c.code} ${c.label}` })),
         searchCols: ["term_zh", "term_en", "acronym"],
         orderCol: "created_at",
         getLabel: (r) => `${r.term_zh}${r.term_en ? ` (${r.term_en})` : ""}`,
@@ -238,13 +268,15 @@
       research_papers: {
         mdKey: "abstract_md",
         mdLabel: "白話摘要與統計公式（abstract_md · Markdown + LaTeX）",
+        categoryKey: "category_id",
+        categoryOptions: TAXONOMY.papers.map((c) => ({ value: c.id, label: `${c.code} ${c.label}` })),
         searchCols: ["title", "authors", "journal"],
         orderCol: "year",
         getLabel: (r) => r.title || "(未命名論文)",
         getMeta: (r) => `${r.year} · ${r.category_id} · ${r.authors || ""}`,
         fields: [
           { key: "year", label: "發表年份 *", type: "number", required: true },
-          { key: "category_id", label: "研究類別", type: "select", options: TAXONOMY.papers.map((c) => ({ value: c.id, label: `${c.code} ${c.label}` })) },
+          { key: "category_id", label: "研究大類別", type: "select", options: TAXONOMY.papers.map((c) => ({ value: c.id, label: `${c.code} ${c.label}` })) },
           { key: "title", label: "論文標題 *", type: "text", required: true, full: true },
           { key: "authors", label: "作者群", type: "text" },
           { key: "journal", label: "期刊出處", type: "text" },
@@ -255,15 +287,17 @@
       knowledge_posts: {
         mdKey: "content_md",
         mdLabel: "專欄內文（content_md · Markdown + LaTeX）",
+        categoryKey: "category_id",
+        categoryOptions: TAXONOMY.knowledge.map((c) => ({ value: c.id, label: `${c.code} ${c.label}` })),
         searchCols: ["title", "subcategory"],
         orderCol: "created_at",
         getLabel: (r) => r.title || "(未命名文章)",
         getMeta: (r) => `${r.category_id}${r.is_featured ? " · FEATURED" : ""}`,
         fields: [
-          { key: "category_id", label: "推廣主題", type: "select", options: TAXONOMY.knowledge.map((c) => ({ value: c.id, label: `${c.code} ${c.label}` })) },
+          { key: "category_id", label: "推廣主題大類別", type: "select", options: TAXONOMY.knowledge.map((c) => ({ value: c.id, label: `${c.code} ${c.label}` })) },
           { key: "subcategory", label: "子主題", type: "text" },
           { key: "title", label: "文章標題 *", type: "text", required: true, full: true },
-          { key: "cover_url", label: "封面圖片網址", type: "url", full: true },
+          { key: "cover_url", label: "封面圖片網址", type: "image_url", full: true },
           { key: "is_featured", label: "設為置頂精選文章", type: "checkbox" },
           { key: "gallery_json", label: "文末照片牆 JSON（可透過上方「插入照片」自動加入）", type: "json", full: true }
         ]
@@ -271,21 +305,25 @@
       videos: {
         mdKey: "description_md",
         mdLabel: "影片摘要與時間軸筆記（description_md · Markdown + LaTeX）",
+        categoryKey: "category_id",
+        categoryOptions: TAXONOMY.videos.map((c) => ({ value: c.id, label: `${c.code} ${c.label}` })),
         searchCols: ["title"],
         orderCol: "created_at",
         getLabel: (r) => r.title || "(未命名影片)",
         getMeta: (r) => `${r.format === "short" ? "9:16 短片" : "16:9 長片"} · ${r.category_id} · ${r.duration || ""}`,
         fields: [
           { key: "format", label: "影片版型", type: "select", options: [{ value: "long", label: "專題長片 (16:9)" }, { value: "short", label: "推廣短片 Shorts (9:16)" }] },
-          { key: "category_id", label: "影音類型", type: "select", options: TAXONOMY.videos.map((c) => ({ value: c.id, label: `${c.code} ${c.label}` })) },
+          { key: "category_id", label: "影音大類別", type: "select", options: TAXONOMY.videos.map((c) => ({ value: c.id, label: `${c.code} ${c.label}` })) },
           { key: "title", label: "影片標題 *", type: "text", required: true, full: true },
           { key: "video_url", label: "YouTube / Vimeo 網址 *", type: "url", required: true },
-          { key: "thumbnail_url", label: "縮圖網址（選填）", type: "url" },
+          { key: "thumbnail_url", label: "縮圖網址（選填）", type: "image_url" },
           { key: "duration", label: "片長（如 12:30）", type: "text" }
         ]
       },
       games: {
         mdKey: null,
+        categoryKey: "cognitive_domain",
+        categoryOptions: TAXONOMY.games.map((c) => ({ value: c.id, label: `${c.code} ${c.label}` })),
         searchCols: ["title", "slug"],
         orderCol: "created_at",
         getLabel: (r) => r.title || r.slug,
@@ -293,7 +331,7 @@
         fields: [
           { key: "slug", label: "唯一識別代碼（slug）*", type: "text", required: true },
           { key: "title", label: "遊戲名稱 *", type: "text", required: true },
-          { key: "cognitive_domain", label: "認知訓練向度", type: "select", options: TAXONOMY.games.map((c) => ({ value: c.id, label: `${c.code} ${c.label}` })) },
+          { key: "cognitive_domain", label: "認知訓練大類別", type: "select", options: TAXONOMY.games.map((c) => ({ value: c.id, label: `${c.code} ${c.label}` })) },
           { key: "difficulty", label: "難度標示", type: "text" },
           { key: "engine_type", label: "引擎類型", type: "select", options: [{ value: "external", label: "外部互動網頁 (external)" }, { value: "builtin", label: "內建 ES 模組 (builtin)" }] },
           { key: "module_path_or_url", label: "模組路徑或外部網址 *", type: "text", required: true },
@@ -304,17 +342,19 @@
       team_members: {
         mdKey: "bio_md",
         mdLabel: "個人簡介與經歷（bio_md · Markdown + LaTeX）",
+        categoryKey: "group_id",
+        categoryOptions: TAXONOMY.team.map((c) => ({ value: c.id, label: c.label })),
         searchCols: ["name", "role"],
         orderCol: "sort_order",
         orderAsc: true,
         getLabel: (r) => r.name || "(未命名成員)",
         getMeta: (r) => `${r.group_id} · ${r.role || ""} · 排序 ${r.sort_order ?? 100}`,
         fields: [
-          { key: "group_id", label: "所屬組別", type: "select", options: TAXONOMY.team.map((c) => ({ value: c.id, label: c.label })) },
+          { key: "group_id", label: "所屬組別（大類別）", type: "select", options: TAXONOMY.team.map((c) => ({ value: c.id, label: c.label })) },
           { key: "name", label: "姓名 *", type: "text", required: true },
           { key: "role", label: "職稱／角色", type: "text" },
           { key: "sort_order", label: "排序權重（數字越小越前面）", type: "number" },
-          { key: "avatar_url", label: "頭像圖片網址（選填）", type: "url" },
+          { key: "avatar_url", label: "頭像圖片網址（選填）", type: "image_url" },
           { key: "profile_url", label: "外部學術連結（選填）", type: "url" },
           { key: "specialties", label: "專長領域（以逗號分隔）", type: "array", full: true }
         ]
@@ -335,6 +375,7 @@
     const listContainer = document.getElementById("records-list-container");
     const recordsCountEl = document.getElementById("records-count");
     const recordsSearchEl = document.getElementById("records-search");
+    const recordsCatFilterEl = document.getElementById("records-category-filter");
     const modeBadge = document.getElementById("mode-badge");
     const modeDesc = document.getElementById("mode-desc");
     const editBannerActions = document.getElementById("edit-banner-actions");
@@ -343,6 +384,137 @@
     let activeMode = "form";
     let editingId = null;
     let cachedRecords = [];
+
+    // =========================================================================
+    // 共用圖片上傳引擎（含檔案檢查、模擬進度條、成功/失敗明確判定、縮圖預覽）
+    // =========================================================================
+    async function runImageUploadWithUI({ file, feedbackEl, triggerBtn, onSuccess }) {
+      feedbackEl.classList.remove("hidden");
+
+      // 1. 前置檢查
+      if (!file) {
+        renderUploadError(feedbackEl, "請先選擇一張圖片檔案。");
+        return;
+      }
+      if (!file.type.startsWith("image/")) {
+        renderUploadError(feedbackEl, `檔案格式不符（${file.type || "未知格式"}），請選擇 JPG、PNG、WebP 或 GIF 圖片。`);
+        return;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        renderUploadError(feedbackEl, `檔案過大（${(file.size / 1024 / 1024).toFixed(1)} MB），請壓縮至 10 MB 以下再上傳。`);
+        return;
+      }
+
+      const originalBtnText = triggerBtn ? triggerBtn.textContent : "";
+      if (triggerBtn) {
+        triggerBtn.disabled = true;
+        triggerBtn.classList.add("opacity-60", "cursor-not-allowed");
+        triggerBtn.textContent = "上傳中...";
+      }
+
+      // 2. 顯示進度條（動態推進至 90%）
+      let progress = 12;
+      feedbackEl.innerHTML = `
+        <div class="p-2.5 bg-[#FAF7F2] border border-[#E5DDD5] space-y-1.5 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-mono-index text-[#4A3728] font-medium">正在上傳至 ImgBB...（${escapeHTML(file.name)}）</span>
+            <span data-progress-pct class="font-mono-index text-[#F37021] font-semibold">${progress}%</span>
+          </div>
+          <div class="w-full h-1.5 bg-[#E5DDD5] overflow-hidden">
+            <div data-progress-bar class="h-full bg-[#F37021] transition-all duration-200" style="width: ${progress}%"></div>
+          </div>
+        </div>
+      `;
+
+      const barEl = feedbackEl.querySelector("[data-progress-bar]");
+      const pctEl = feedbackEl.querySelector("[data-progress-pct]");
+
+      const timer = setInterval(() => {
+        if (progress < 88) {
+          progress += Math.max(2, Math.round((90 - progress) * 0.22));
+          if (barEl) barEl.style.width = `${progress}%`;
+          if (pctEl) pctEl.textContent = `${progress}%`;
+        }
+      }, 220);
+
+      try {
+        const url = await uploadImageToImgBB(file);
+        clearInterval(timer);
+
+        // 3. 嚴格驗證回傳網址
+        if (!url || typeof url !== "string" || !/^https?:\/\//i.test(url.trim())) {
+          throw new Error("圖床未回傳有效的圖片網址，請檢查 ImgBB API 金鑰或網路狀態。");
+        }
+
+        const cleanUrl = url.trim();
+        renderUploadSuccess(feedbackEl, cleanUrl);
+        if (typeof onSuccess === "function") onSuccess(cleanUrl);
+      } catch (err) {
+        clearInterval(timer);
+        renderUploadError(feedbackEl, err?.message || "發生未知錯誤，請確認 ImgBB API 設定與網路連線。");
+      } finally {
+        if (triggerBtn) {
+          triggerBtn.disabled = false;
+          triggerBtn.classList.remove("opacity-60", "cursor-not-allowed");
+          triggerBtn.textContent = originalBtnText;
+        }
+      }
+    }
+
+    function renderUploadSuccess(feedbackEl, url) {
+      const safeUrl = escapeHTML(url);
+      feedbackEl.innerHTML = `
+        <div class="p-2.5 bg-emerald-50 border border-emerald-300 space-y-2 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono-index text-emerald-800 font-semibold">✓ 上傳成功（100%）</span>
+            <button type="button" data-copy-url="${safeUrl}" class="px-2 py-0.5 bg-white border border-emerald-400 text-emerald-800 hover:bg-emerald-700 hover:text-white transition-colors font-mono-index text-[11px]">複製網址</button>
+          </div>
+          <div class="w-full h-1.5 bg-emerald-200"><div class="h-full bg-emerald-600 w-full"></div></div>
+          <div class="flex items-center gap-3">
+            <img src="${safeUrl}" alt="上傳預覽" class="w-12 h-12 object-cover border border-emerald-200 bg-white shrink-0" />
+            <div class="min-w-0 flex-1">
+              <div class="font-mono-index text-[11px] text-emerald-900 truncate" title="${safeUrl}">${safeUrl}</div>
+              <a href="${safeUrl}" target="_blank" rel="noopener" class="text-[11px] text-emerald-700 underline">開啟原圖檢查 ↗</a>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const copyBtn = feedbackEl.querySelector("[data-copy-url]");
+      if (copyBtn) {
+        copyBtn.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(url);
+            copyBtn.textContent = "已複製 ✓";
+            setTimeout(() => (copyBtn.textContent = "複製網址"), 1600);
+          } catch {
+            alert("無法自動複製，請手動選取網址複製。");
+          }
+        });
+      }
+    }
+
+    function renderUploadError(feedbackEl, message) {
+      feedbackEl.innerHTML = `
+        <div class="p-2.5 bg-red-50 border border-red-300 space-y-1.5 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-mono-index text-red-800 font-semibold">✕ 上傳失敗</span>
+            <span class="font-mono-index text-[11px] text-red-600">請檢查後重試</span>
+          </div>
+          <div class="w-full h-1.5 bg-red-200"><div class="h-full bg-red-600 w-full"></div></div>
+          <p class="text-red-700 leading-relaxed">${escapeHTML(message)}</p>
+        </div>
+      `;
+    }
+
+    // ---------------- 大類別篩選器同步 ----------------
+    function populateCategoryFilter() {
+      const schema = SCHEMAS[sel.value];
+      const opts = schema.categoryOptions || [];
+      recordsCatFilterEl.innerHTML =
+        `<option value="">全部大類別（${opts.length} 類）</option>` +
+        opts.map((o) => `<option value="${escapeHTML(o.value)}">${escapeHTML(o.label)}</option>`).join("");
+    }
 
     // 過濾不可寫入之系統欄位
     function stripSystemFields(record) {
@@ -382,12 +554,13 @@
       });
     }
 
-    // ---------------- 讀取既有 Supabase 資料列表 ----------------
+    // ---------------- 讀取既有 Supabase 資料列表（支援大類別篩選 + 快速切換大類別） ----------------
     async function loadExistingRecords() {
       const sb = getSupabase();
       const table = sel.value;
       const schema = SCHEMAS[table];
       const keyword = recordsSearchEl.value.trim();
+      const selectedCat = recordsCatFilterEl.value;
 
       if (!sb) {
         recordsCountEl.textContent = "(未連線)";
@@ -399,6 +572,9 @@
 
       try {
         let query = sb.from(table).select("*", { count: "exact" });
+        if (selectedCat && schema.categoryKey) {
+          query = query.eq(schema.categoryKey, selectedCat);
+        }
         if (keyword && schema.searchCols?.length) {
           const orExpr = schema.searchCols.map((col) => `${col}.ilike.%${keyword}%`).join(",");
           query = query.or(orExpr);
@@ -416,17 +592,28 @@
           return;
         }
 
+        const catKey = schema.categoryKey;
+        const catOpts = schema.categoryOptions || [];
+
         listContainer.innerHTML = cachedRecords
           .map((row) => {
             const label = escapeHTML(schema.getLabel(row));
             const meta = escapeHTML(schema.getMeta(row));
+            const currentCat = row[catKey] ?? "";
+            const catSelectHtml = catKey && catOpts.length
+              ? `<select data-quick-cat-id="${row.id}" title="快速變更所屬大類別" class="border border-[#E5DDD5] bg-white px-2 py-1 text-xs text-[#4A3728] max-w-[165px] focus:outline-none focus:border-[#F37021]">
+                  ${catOpts.map((o) => `<option value="${escapeHTML(o.value)}" ${String(currentCat) === String(o.value) ? "selected" : ""}>${escapeHTML(o.label)}</option>`).join("")}
+                </select>`
+              : "";
+
             return `
             <div data-row-id="${row.id}" class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 hover:bg-[#FAF7F2] transition-colors">
               <div class="min-w-0 flex-1">
                 <div class="text-sm text-[#1C1917] font-medium truncate">${label}</div>
                 <div class="font-mono-index text-[11px] text-[#6B5E54] truncate">${meta}</div>
               </div>
-              <div class="flex items-center gap-2 shrink-0">
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
+                ${catSelectHtml}
                 <button type="button" data-edit-id="${row.id}" class="btn-editorial px-3 py-1 text-xs">載入編輯</button>
                 <button type="button" data-del-id="${row.id}" class="px-2.5 py-1 text-xs border border-[#E5DDD5] text-red-700 hover:border-red-700 hover:bg-red-50 transition-colors">刪除</button>
               </div>
@@ -434,6 +621,39 @@
           `;
           })
           .join("");
+
+        // 綁定列表「快速切換大類別」事件
+        listContainer.querySelectorAll("[data-quick-cat-id]").forEach((selectEl) => {
+          selectEl.addEventListener("change", async () => {
+            const id = selectEl.dataset.quickCatId;
+            const nextCat = selectEl.value;
+            const rec = cachedRecords.find((r) => r.id === id);
+            if (!rec) return;
+
+            const prevCat = rec[catKey];
+            selectEl.disabled = true;
+            try {
+              statusEl.textContent = `正在將「${schema.getLabel(rec)}」變更為大類別 ${nextCat}...`;
+              const { error } = await sb.from(table).update({ [catKey]: nextCat }).eq("id", id);
+              if (error) throw error;
+
+              rec[catKey] = nextCat;
+              statusEl.textContent = `✓ 已成功將「${schema.getLabel(rec)}」移動至大類別 ${nextCat}！`;
+
+              // 若目前正在編輯這筆資料，同步更新表單內的大類別欄位
+              if (editingId === id) {
+                const formCatEl = dynamicFieldsEl.querySelector(`[data-field="${catKey}"]`);
+                if (formCatEl) formCatEl.value = nextCat;
+              }
+              await loadExistingRecords();
+            } catch (err) {
+              selectEl.value = prevCat;
+              statusEl.textContent = `✕ 變更類別失敗（請確認已登入管理員帳號）：${err.message}`;
+            } finally {
+              selectEl.disabled = false;
+            }
+          });
+        });
 
         // 綁定列表「載入編輯」與「刪除」事件
         listContainer.querySelectorAll("[data-edit-id]").forEach((btn) => {
@@ -471,13 +691,13 @@
         const { error } = await sb.from(sel.value).delete().eq("id", id);
         if (error) throw error;
 
-        statusEl.textContent = `已成功刪除「${label}」。`;
+        statusEl.textContent = `✓ 已成功刪除「${label}」。`;
         if (editingId === id) {
           resetToCreateMode();
         }
         await loadExistingRecords();
       } catch (err) {
-        statusEl.textContent = `刪除失敗（請確認已登入管理員帳號）：${err.message}`;
+        statusEl.textContent = `✕ 刪除失敗（請確認已登入管理員帳號）：${err.message}`;
       }
     }
 
@@ -499,7 +719,7 @@
             return `
               <div class="${span}">
                 <label class="block text-xs text-[#6B5E54] mb-1">${f.label}</label>
-                <select data-field="${f.key}" class="w-full border border-[#E5DDD5] p-2 text-sm bg-white">
+                <select data-field="${f.key}" class="w-full border border-[#E5DDD5] p-2 text-sm bg-white focus:outline-none focus:border-[#4A3728]">
                   ${f.options.map((o) => `<option value="${o.value}" ${String(val) === String(o.value) ? "selected" : ""}>${o.label}</option>`).join("")}
                 </select>
               </div>`;
@@ -518,6 +738,21 @@
                 <textarea data-field="${f.key}" data-type="json" rows="3" class="w-full font-mono-index text-xs border border-[#E5DDD5] p-2 bg-[#FDFBF7]">${JSON.stringify(val ?? [], null, 2)}</textarea>
               </div>`;
           }
+          if (f.type === "image_url") {
+            const safeVal = String(val ?? "").replace(/"/g, "&quot;");
+            return `
+              <div class="${span} space-y-1.5" data-img-field-wrap="${f.key}">
+                <label class="block text-xs text-[#6B5E54]">${f.label}</label>
+                <div class="flex gap-2">
+                  <input type="url" data-field="${f.key}" data-type="url" value="${safeVal}" placeholder="https://... 或點擊右側直接上傳" class="flex-1 border border-[#E5DDD5] p-2 text-sm bg-white focus:outline-none focus:border-[#4A3728]" />
+                  <label class="btn-editorial px-3 py-2 text-xs cursor-pointer shrink-0 flex items-center">
+                    上傳圖片
+                    <input type="file" accept="image/*" data-inline-upload="${f.key}" class="hidden" />
+                  </label>
+                </div>
+                <div data-inline-feedback="${f.key}" class="hidden"></div>
+              </div>`;
+          }
           const displayVal = f.type === "array" ? (Array.isArray(val) ? val.join(", ") : "") : (val ?? "");
           return `
             <div class="${span}">
@@ -526,6 +761,26 @@
             </div>`;
         })
         .join("");
+
+      // 綁定表單內建圖片欄位的「選檔即上傳」事件
+      dynamicFieldsEl.querySelectorAll("[data-inline-upload]").forEach((fileInput) => {
+        fileInput.addEventListener("change", () => {
+          const key = fileInput.dataset.inlineUpload;
+          const file = fileInput.files?.[0];
+          const urlInput = dynamicFieldsEl.querySelector(`[data-field="${key}"]`);
+          const feedbackEl = dynamicFieldsEl.querySelector(`[data-inline-feedback="${key}"]`);
+          if (!file || !urlInput || !feedbackEl) return;
+
+          runImageUploadWithUI({
+            file,
+            feedbackEl,
+            onSuccess: (url) => {
+              urlInput.value = url;
+            }
+          });
+          fileInput.value = "";
+        });
+      });
 
       if (schema.mdKey) {
         mdSection.classList.remove("hidden");
@@ -603,31 +858,41 @@
       btn.addEventListener("click", () => insertAtCursor(mdInput, btn.dataset.mdSnippet));
     });
 
-    // ---------------- 插入照片與描述照片 ----------------
+    // ---------------- 插入照片與描述照片（升級進度與狀態顯示） ----------------
     const photoDrawer = document.getElementById("photo-tool-drawer");
+    const photoFileInput = document.getElementById("photo-file-input");
+    const photoFileNameEl = document.getElementById("photo-file-name");
+    const photoFeedbackEl = document.getElementById("photo-upload-feedback");
+    const btnPhotoImgbb = document.getElementById("btn-photo-imgbb");
+
     document.getElementById("btn-toggle-photo-tool").addEventListener("click", () => {
       photoDrawer.classList.toggle("hidden");
       document.getElementById("table-tool-drawer").classList.add("hidden");
     });
     document.getElementById("close-photo-tool").addEventListener("click", () => photoDrawer.classList.add("hidden"));
 
-    document.getElementById("btn-photo-imgbb").addEventListener("click", async () => {
-      const file = document.getElementById("photo-file-input").files?.[0];
-      if (!file) return alert("請先選擇圖片檔案。");
-      try {
-        statusEl.textContent = "照片上傳至 ImgBB 中...";
-        const url = await uploadImageToImgBB(file);
-        document.getElementById("photo-url-input").value = url;
-        statusEl.textContent = `上傳成功，已自動填入圖片網址：${url}`;
-      } catch (err) {
-        statusEl.textContent = err.message;
-      }
+    photoFileInput.addEventListener("change", () => {
+      const file = photoFileInput.files?.[0];
+      photoFileNameEl.textContent = file ? `${file.name} (${(file.size / 1024).toFixed(0)} KB)` : "尚未選擇檔案";
+      photoFeedbackEl.classList.add("hidden");
+    });
+
+    btnPhotoImgbb.addEventListener("click", () => {
+      const file = photoFileInput.files?.[0];
+      runImageUploadWithUI({
+        file,
+        feedbackEl: photoFeedbackEl,
+        triggerBtn: btnPhotoImgbb,
+        onSuccess: (url) => {
+          document.getElementById("photo-url-input").value = url;
+        }
+      });
     });
 
     document.getElementById("btn-insert-photo").addEventListener("click", () => {
       const url = document.getElementById("photo-url-input").value.trim();
       const caption = document.getElementById("photo-caption-input").value.trim() || "典藏照片";
-      if (!url) return alert("請輸入圖片網址或先上傳照片。");
+      if (!url) return alert("請先上傳照片或手動輸入圖片網址。");
 
       insertAtCursor(mdInput, `\n\n![${caption}](${url})\n*${caption}*\n\n`);
 
@@ -644,6 +909,9 @@
 
       document.getElementById("photo-url-input").value = "";
       document.getElementById("photo-caption-input").value = "";
+      photoFileInput.value = "";
+      photoFileNameEl.textContent = "尚未選擇檔案（支援 JPG / PNG / WebP，上限 10MB）";
+      photoFeedbackEl.classList.add("hidden");
       photoDrawer.classList.add("hidden");
     });
 
@@ -741,9 +1009,12 @@
     // 事件綁定
     sel.addEventListener("change", () => {
       recordsSearchEl.value = "";
+      populateCategoryFilter();
       resetToCreateMode();
       loadExistingRecords();
     });
+
+    recordsCatFilterEl.addEventListener("change", loadExistingRecords);
 
     let searchTimer = null;
     recordsSearchEl.addEventListener("input", () => {
@@ -770,17 +1041,25 @@
       jsonTextarea.value = JSON.stringify(TEMPLATES[sel.value], null, 2);
     });
 
-    // 底部快速上傳 ImgBB
-    document.getElementById("btn-imgbb").addEventListener("click", async () => {
-      const file = document.getElementById("imgbb-file").files?.[0];
-      if (!file) return alert("請先選擇圖片檔案。");
-      try {
-        statusEl.textContent = "圖片上傳中...";
-        const url = await uploadImageToImgBB(file);
-        statusEl.textContent = `圖片網址：${url}`;
-      } catch (err) {
-        statusEl.textContent = err.message;
-      }
+    // 底部快速上傳 ImgBB（升級進度與狀態顯示）
+    const quickFileInput = document.getElementById("imgbb-file");
+    const quickFileNameEl = document.getElementById("quick-file-name");
+    const quickFeedbackEl = document.getElementById("quick-upload-feedback");
+    const btnQuickImgbb = document.getElementById("btn-imgbb");
+
+    quickFileInput.addEventListener("change", () => {
+      const file = quickFileInput.files?.[0];
+      quickFileNameEl.textContent = file ? `${file.name} (${(file.size / 1024).toFixed(0)} KB)` : "尚未選擇圖片";
+      quickFeedbackEl.classList.add("hidden");
+    });
+
+    btnQuickImgbb.addEventListener("click", () => {
+      const file = quickFileInput.files?.[0];
+      runImageUploadWithUI({
+        file,
+        feedbackEl: quickFeedbackEl,
+        triggerBtn: btnQuickImgbb
+      });
     });
 
     // 送出表單（自動判斷 INSERT 或 UPDATE）
@@ -797,22 +1076,23 @@
           statusEl.textContent = "正在更新資料（UPDATE）...";
           const { error } = await sb.from(sel.value).update(payload).eq("id", editingId);
           if (error) throw error;
-          statusEl.textContent = "已成功儲存修改！";
+          statusEl.textContent = "✓ 已成功儲存修改！";
         } else {
           statusEl.textContent = "正在新增資料（INSERT）...";
           const { error } = await sb.from(sel.value).insert(payload);
           if (error) throw error;
-          statusEl.textContent = "已成功新增至 Supabase 資料庫！";
+          statusEl.textContent = "✓ 已成功新增至 Supabase 資料庫！";
           resetToCreateMode();
         }
 
         await loadExistingRecords();
       } catch (err) {
-        statusEl.textContent = `操作失敗（請確認已登入管理員帳號）：${err.message}`;
+        statusEl.textContent = `✕ 操作失敗（請確認已登入管理員帳號）：${err.message}`;
       }
     });
 
     // 初始化
+    populateCategoryFilter();
     resetToCreateMode();
     mountNavbar();
     mountFooter();
