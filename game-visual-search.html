@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>圖形目標搜尋｜高齡友善認知訓練</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap" />
+  <style>
+    :root {
+      --bg-paper: #FAF7F2;
+      --bg-card: #FFFFFF;
+      --ink-dark: #1C1917;
+      --ink-brown: #4A3728;
+      --ink-muted: #6B5E54;
+      --accent-hermes: #F37021;
+      --hairline: #E5DDD5;
+    }
+
+    body {
+      background-color: var(--bg-paper);
+      color: var(--ink-dark);
+      font-family: "Noto Sans TC", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    .font-serif-editorial {
+      font-family: "Noto Serif TC", serif;
+    }
+
+    .font-mono-index {
+      font-family: "JetBrains Mono", monospace;
+    }
+
+    /* 圖卡樣式 */
+    .graphic-tile {
+      background-color: #FFFFFF;
+      border: 4px solid #D6CBC0;
+      border-radius: 1.25rem;
+      box-shadow: 0 6px 16px rgba(28, 25, 23, 0.08);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+
+    .graphic-tile:not(.is-found):hover {
+      border-color: #F37021;
+      transform: translateY(-2px);
+      box-shadow: 0 10px 22px rgba(243, 112, 33, 0.14);
+    }
+
+    .graphic-tile:active:not(.is-found) {
+      transform: scale(0.96);
+    }
+
+    /* 找到目標的成功狀態 */
+    .graphic-tile.is-found {
+      border-color: #16A34A;
+      background-color: #F0FDF4;
+      box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.2);
+      cursor: default;
+    }
+
+    /* 溫和點錯晃動（無焦慮感） */
+    @keyframes gentleWobble {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+    .tile-wobble {
+      animation: gentleWobble 0.34s ease;
+      border-color: #D97706 !important;
+      background-color: #FFFBEB !important;
+    }
+
+    /* 找到時的輕快彈跳 */
+    @keyframes foundPop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+    .tile-pop {
+      animation: foundPop 0.38s ease;
+    }
+
+    /* 提示發光動畫 */
+    @keyframes hintPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(243, 112, 33, 0.65); border-color: #F37021; transform: scale(1); }
+      50% { box-shadow: 0 0 0 12px rgba(243, 112, 33, 0); border-color: #F37021; transform: scale(1.05); }
+    }
+    .tile-hint {
+      animation: hintPulse 0.9s ease-in-out 2;
+    }
+
+    /* 按鈕樣式 */
+    .btn-primary {
+      background-color: var(--accent-hermes);
+      color: #FFFFFF;
+      border: 2px solid var(--accent-hermes);
+      transition: all 0.2s ease;
+    }
+    .btn-primary:hover {
+      background-color: #D95E14;
+      border-color: #D95E14;
+    }
+
+    .btn-secondary {
+      background-color: #FFFFFF;
+      color: var(--ink-brown);
+      border: 2px solid #D6CBC0;
+      transition: all 0.2s ease;
+    }
+    .btn-secondary:hover {
+      border-color: var(--ink-brown);
+      background-color: #EFEAE2;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- 頂部工具列 -->
+  <header class="border-b border-[#E5DDD5] bg-white/90 backdrop-blur sticky top-0 z-20">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <a id="back-to-lobby" href="games.html" class="btn-secondary px-3.5 py-2 rounded-lg text-sm font-medium">
+          ← 返回大廳
+        </a>
+        <div>
+          <p class="font-mono-index text-xs text-[#F37021]">GAME 02 · VISUAL ATTENTION</p>
+          <h1 class="font-serif-editorial text-xl sm:text-2xl text-[#1C1917] font-bold">圖形目標搜尋</h1>
+        </div>
+      </div>
+
+      <!-- 難度與音效控制 -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex rounded-lg overflow-hidden border-2 border-[#D6CBC0] bg-white" role="group" aria-label="難度選擇">
+          <button type="button" data-diff="easy" class="diff-btn px-3.5 py-2 text-sm font-semibold">初階 (9格)</button>
+          <button type="button" data-diff="medium" class="diff-btn px-3.5 py-2 text-sm font-semibold border-x border-[#E5DDD5]">中階 (12格)</button>
+          <button type="button" data-diff="hard" class="diff-btn px-3.5 py-2 text-sm font-semibold">進階 (16格)</button>
+        </div>
+
+        <button type="button" id="btn-sound" class="btn-secondary px-3 py-2 rounded-lg text-sm font-medium" aria-label="音效開關">
+          🔊 音效開
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 遊戲主舞台 -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex flex-col">
+    <!-- 目標圖形提示橫幅（純大圖形＋圓點進度） -->
+    <div class="bg-white border-2 border-[#F37021]/40 rounded-2xl p-4 sm:p-5 mb-6 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+      <div class="flex items-center gap-4 sm:gap-6">
+        <!-- 超大目標圖示框 -->
+        <div class="flex items-center gap-3.5">
+          <div id="target-icon-box" class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-[#FFF8F3] border-4 border-[#F37021] flex items-center justify-center shadow-inner shrink-0">
+            <!-- 動態插入目標 SVG -->
+          </div>
+          <div class="space-y-2">
+            <div class="font-mono-index text-xs text-[#F37021] font-semibold">
+              第 <span id="stat-round">1</span> / <span id="stat-total-rounds">5</span> 關
+            </div>
+            <!-- 目標進度圓點（找到幾個就亮幾顆） -->
+            <div id="target-dots" class="flex items-center gap-2.5" aria-label="本關已找到目標進度"></div>
+            <div class="text-sm sm:text-base font-bold text-[#4A3728]">
+              已找到 <span id="stat-found" class="text-[#16A34A] text-xl">0</span> / <span id="stat-target-count">2</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 輔助按鈕 -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button type="button" id="btn-hint" class="btn-secondary px-4 py-2.5 rounded-xl text-base font-semibold">
+          💡 提示位置
+        </button>
+        <button type="button" id="btn-restart" class="btn-primary px-5 py-2.5 rounded-xl text-base font-semibold">
+          ↻ 重新開始
+        </button>
+      </div>
+    </div>
+
+    <!-- 單關完成短暫鼓勵條 -->
+    <div id="round-banner" class="hidden mb-4 py-2.5 px-5 rounded-xl bg-[#F0FDF4] border-2 border-[#16A34A] text-[#15803D] text-center text-lg font-bold">
+      ✓ 全部找到了！準備進入下一關…
+    </div>
+
+    <!-- 圖形搜尋網格區（大尺寸純圖形卡片） -->
+    <section class="flex-1 flex items-center justify-center">
+      <div id="search-grid" class="w-full grid gap-4 sm:gap-5"></div>
+    </section>
+  </main>
+
+  <!-- 全部 5 關過關鼓勵彈窗 -->
+  <div id="win-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+    <div class="bg-[#FAF7F2] border-4 border-[#F37021] rounded-3xl max-w-md w-full p-8 text-center shadow-2xl space-y-5">
+      <div class="w-24 h-24 mx-auto rounded-full bg-[#FFF4EC] border-2 border-[#F37021] flex items-center justify-center">
+        <!-- 獎章純圖形 -->
+        <svg viewBox="0 0 100 100" class="w-16 h-16" aria-hidden="true">
+          <polygon points="36,58 26,90 44,82 50,92 56,82 74,90 64,58" fill="#EF4444" stroke="#991B1B" stroke-width="3" stroke-linejoin="round"/>
+          <circle cx="50" cy="40" r="26" fill="#FACC15" stroke="#B45309" stroke-width="4"/>
+          <polygon points="50,21 55,34 69,34 58,42 62,56 50,48 38,56 42,42 31,34 45,34" fill="#FFFBEB"/>
+        </svg>
+      </div>
+      <h2 class="font-serif-editorial text-3xl font-bold text-[#1C1917]">好眼力！全部完成</h2>
+      <p class="text-lg text-[#4A3728]">
+        順利完成 <strong>5</strong> 關圖形搜尋，共找出 <strong id="win-found-total" class="text-[#F37021] text-2xl">0</strong> 個目標圖形！
+      </p>
+      <div class="flex flex-col sm:flex-row gap-3 pt-2">
+        <button type="button" id="btn-play-again" class="btn-secondary flex-1 py-3.5 rounded-xl text-lg font-bold">
+          再玩一次
+        </button>
+        <button type="button" id="btn-next-level" class="btn-primary flex-1 py-3.5 rounded-xl text-lg font-bold">
+          挑戰下一難度
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 10 組大型高對比純圖形 SVG（完全無文字，輪廓與配色明顯區隔）
+    // =========================================================================
+    const GRAPHIC_ICONS = [
+      {
+        id: "apple",
+        svg: `
+          <svg viewBox="0 0 120 120" class="w-4/5 h-4/5" aria-hidden="true">
+            <path d="M60 30 C60 18 68 12 76 12" fill="none" stroke="#78350F" stroke-width="6" stroke-linecap="round"/>
+            <path d="M62 28 C74 16 92 20 88 34 C76 38 66 34 62 28 Z" fill="#22C55E" stroke="#15803D" stroke-width="3"/>
+            <path d="M60 36 C42 26 18 38 20 66 C22 92 42 108 56 104 C59 103 61 103 64 104 C78 108 98 92 100 66 C102 38 78 26 60 36 Z" fill="#EF4444" stroke="#B91C1C" stroke-width="4"/>
+            <ellipse cx="40" cy="56" rx="7" ry="13" transform="rotate(-20 40 56)" fill="#FCA5A5" opacity="0.65"/>
+          </svg>`
+      },
+      {
+        id: "sunflower",
+        svg: `
+          <svg viewBox="0 0 120 120" class="w-4/5 h-4/5" aria-hidden="true">
+            <g fill="#FACC15" stroke="#CA8A04" stroke-width="3">
+              <ellipse cx="60" cy="20" rx="11" ry="18"/>
+              <ellipse cx="60" cy="100" rx="11" ry="18"/>
+              <ellipse cx="20" cy="60" rx="18" ry="11"/>
+              <ellipse cx="100" cy="60" rx="18" ry="11"/>
+              <ellipse cx="32" cy="32" rx="11" ry="18" transform="rotate(-45 32 32)"/>
+              <ellipse cx="88" cy="88" rx="11" ry="18" transform="rotate(-45 88 88)"/>
+              <ellipse cx="88" cy="32" rx="11" ry="18" transform="rotate(45 88 32)"/>
+              <ellipse cx="32" cy="88" rx="11" ry="18" transform="rotate(45 32 88)"/>
+            </g>
+            <circle cx="60" cy="60" r="24" fill="#78350F" stroke="#451A03" stroke-width="4"/>
+            <circle cx="52" cy="54" r="3" fill="#FDE047"/>
+            <circle cx="68" cy="54" r="3" fill="#FDE047"/>
+            <circle cx="60" cy="66" r="3" fill="#FDE047"/>
+          </svg>`
+      },
+      {
+        id: "teacup",
+        svg: `
+          <svg viewBox="0 0 120 120" class="w-4/5 h-4/5" aria-hidden="true">
+            <path d="M44 26 Q38 18 44 10" fill="none" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"/>
+            <path d="M60 24 Q54 16 60 8" fill="none" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"/>
+            <path d="M76 26 Q70 18 76 10" fill="none" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"/>
+            <path d="M84 48 H94 C104 48 104 72 92 72 H82" fill="none" stroke="#1D4ED8" stroke-width="8" stroke-linecap="round"/>
+            <path d="M24 42 H86 V66 C86 84 72 94 55 94 C38 94 24 84 24 66 Z" fill="#3B82F6" stroke="#1D4ED8" stroke-width="4"/>
+            <ellipse cx="55" cy="100" rx="40" ry="8" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="4"/>
+            <path d="M34 56 H76" stroke="#93C5FD" stroke-width="5" stroke-linecap="round"/>
+          </svg>`
+      },
+      {
+        id: "cat",
+        svg: `
+          <svg viewBox="0 0 120 120" class="w-4/5 h-4/5" aria-hidden="true">
+            <polygon points="24,52 28,16 54,36" fill="#FB923C" stroke="#C2410C" stroke-width="4" stroke-linejoin="round"/>
+            <polygon points="96,52 92,16 66,36" fill="#FB923C" stroke="#C2410C" stroke-width="4" stroke-linejoin="round"/>
+            <polygon points="31,46 33,26 48,37" fill="#FED7AA"/>
+            <polygon points="89,46 87,26 72,37" fill="#FED7AA"/>
+            <ellipse cx="60" cy="68" rx="40" ry="34" fill="#FB923C" stroke="#C2410C" stroke-width="4"/>
+            <circle cx="44" cy="64" r="6" fill="#1C1917"/>
+            <circle cx="76" cy="64" r="6" fill="#1C1917"/>
+            <circle cx="42" cy="62" r="2" fill="#FFFFFF"/>
+            <circle cx="74" cy="62" r="2" fill="#FFFFFF"/>
+            <polygon points="55,74 65,74 60,81" fill="#F43F5E"/>
+            <path d="M50 85 Q55 90 60 84 Q65 90 70 85" fill="none" stroke="#7C2D12" stroke-width="3.5" stroke-linecap="round"/>
+          </svg>`
+      },
+      {
+        id: "umbrella",
+        svg: `
+          <svg viewBox="0 0 120 120" class="w-4/5 h-4/5" aria-hidden="true">
+            <line x1="60" y1="14" x2="60" y2="94" stroke="#334155" stroke-width="6" stroke-linecap="round"/>
+            <path d="M60 94 C60 106 44 106 44 96" fill="none" stroke="#334155" stroke-width="6" stroke-linecap="round"/>
+            <path d="M16 62 C16 32 36 20 60 20 C84 20 104 32 104 62 C92 54 80 54 74 62 C68 54 52 54 46 62 C40 54 28 54 16 62 Z" fill="#EC4899" stroke="#BE185D" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M60 20 C48 32 46 48 46 62" fill="none" stroke="#FBCFE8" stroke-width="3.5"/>
+            <path d="M60 20 C72 32 74 48 74 62" fill="none" stroke="#FBCFE8" stroke-width="3.5"/>
+          </svg>`
+      },
+      {
+        id: "tree",
+        svg: `
+          <svg viewBox="0 0 120 120" class="w-4/5 h-4/5" aria-hidden="true">
+            <rect x="50" y="68" width="20" height="38" rx="4" fill="#92400E" stroke="#451A03" stroke-width="4"/>
+            <circle cx="60" cy="40" r="24" fill="#16A34A" stroke="#166534" stroke-width="4"/>
+            <circle cx="38" cy="58" r="22" fill="#22C55E" stroke="#166534" stroke-width="4"/>
+            <circle cx="82" cy="58" r="22" fill="#22C55E" stroke="#166534" stroke-width="4"/>
+            <circle cx="60" cy="56" r="22" fill="#22C55E"/>
+            <circle cx="48" cy="48" r="5" fill="#FDE047"/>
+            <circle cx="72" cy="44" r="5" fill="#FDE047"/>
+            <circle cx="64" cy="64" r="5" fill="#FDE047"/>
+          </svg>`
+      },
+      {
+        id: "grapes",
+        svg: `
+          <svg viewBox="0 0 120 120" class="w-4/5 h-4/5" aria-hidden="true">
+            <path d="M60 26 V12" stroke="#78350F" stroke-width="6" stroke-linecap="round"/>
+            <path d="M60 22 C76 12 92 18 86 30 C74 34 64 28 60 22 Z" fill="#22C55E" stroke="#15803D" stroke-width="3"/>
+            <g fill="#9333EA" stroke="#581C87" stroke-width="3.5">
+              <circle cx="42" cy="44" r="14"/>
+              <circle cx="60" cy="44" r="14"/>
+              <circle cx="78" cy="44" r="14"/>
+              <circle cx="51" cy="64" r="14"/>
+              <circle cx="69" cy="64" r="14"/>
+              <circle cx="60" cy="84" r="14"/>
+            </g>
+            <circle cx="38" cy="40" r="3.5" fill="#E9D5FF"/>
+            <circle cx="56" cy="40" r="3.5" fill="#E9D5FF"/>
+            <circle cx="74" cy="40" r="3.5" fill="#E9D5FF"/>
+          </svg>`
+      },
+      {
+        id: "fish",
+        svg: `
+          <svg viewBox="0 0 120 120" class="w-4/5 h-4/5" aria-hidden="true">
+            <polygon points="82,60 108,34 108,86" fill="#0EA5E9" stroke="#0369A1" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M52 34 C60 18 76 20 74 38" fill="#38BDF8" stroke="#0369A1" stroke-width="4"/>
+            <ellipse cx="52" cy="60" rx="38" ry="26" fill="#06B6D4" stroke="#0E7490" stroke-width="4"/>
+            <path d="M48 36 Q56 60 48 84" fill="none" stroke="#CFFAFE" stroke-width="5"/>
+            <path d="M62 38 Q70 60 62 82" fill="none" stroke="#CFFAFE" stroke-width="5"/>
+            <circle cx="32" cy="54" r="6" fill="#FFFFFF" stroke="#0E7490" stroke-width="2"/>
+            <circle cx="30" cy="54" r="3" fill="#0F172A"/>
+          </svg>`
+      },
+      {
+        id: "house",
+        svg: `
+          <svg viewBox="0 0 120 120" class="w-4/5 h-4/5" aria-hidden="true">
+            <rect x="26" y="54" width="68" height="48" rx="4" fill="#FEF3C7" stroke="#92400E" stroke-width="4"/>
+            <polygon points="16,58 60,18 104,58" fill="#DC2626" stroke="#7F1D1D" stroke-width="4" stroke-linejoin="round"/>
+            <rect x="49" y="70" width="22" height="32" rx="3" fill="#92400E" stroke="#451A03" stroke-width="3.5"/>
+            <circle cx="65" cy="86" r="2.8" fill="#FDE047"/>
+            <rect x="33" y="66" width="12" height="12" rx="2" fill="#38BDF8" stroke="#0369A1" stroke-width="2.5"/>
+            <rect x="75" y="66" width="12" height="12" rx="2" fill="#38BDF8" stroke="#0369A1" stroke-width="2.5"/>
+          </svg>`
+      },
+      {
+        id: "sailboat",
+        svg: `
+          <svg viewBox="0 0 120 120" class="w-4/5 h-4/5" aria-hidden="true">
+            <line x1="58" y1="16" x2="58" y2="80" stroke="#78350F" stroke-width="5" stroke-linecap="round"/>
+            <polygon points="58,20 24,74 58,74" fill="#F97316" stroke="#C2410C" stroke-width="4" stroke-linejoin="round"/>
+            <polygon points="62,28 96,74 62,74" fill="#FACC15" stroke="#B45309" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M18 80 H102 L90 98 H30 Z" fill="#1D4ED8" stroke="#1E3A8A" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M14 104 Q32 98 50 104 T86 104 T108 104" fill="none" stroke="#38BDF8" stroke-width="5" stroke-linecap="round"/>
+          </svg>`
+      }
+    ];
+
+    // =========================================================================
+    // 2. 難度配置（皆為大圖卡，每回 5 關）
+    // =========================================================================
+    const TOTAL_ROUNDS = 5;
+    const DIFFICULTY_CONFIG = {
+      easy:   { totalTiles: 9,  targetCount: 2, gridClass: "grid-cols-3 max-w-2xl mx-auto" },
+      medium: { totalTiles: 12, targetCount: 3, gridClass: "grid-cols-3 sm:grid-cols-4 max-w-4xl mx-auto" },
+      hard:   { totalTiles: 16, targetCount: 4, gridClass: "grid-cols-4 max-w-4xl mx-auto" }
+    };
+
+    // =========================================================================
+    // 3. 溫和 Web Audio 音效（零外部音檔）
+    // =========================================================================
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function playTone(freq, duration = 0.14, type = "sine", delay = 0) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const start = audioCtx.currentTime + delay;
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.exponentialRampToValueAtTime(0.14, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(start);
+        osc.stop(start + duration + 0.02);
+      } catch {}
+    }
+
+    const sfx = {
+      found: () => {
+        playTone(523.25, 0.14, "sine", 0);
+        playTone(659.25, 0.2, "sine", 0.08);
+      },
+      gentleMiss: () => playTone(260, 0.1, "triangle"),
+      roundClear: () => {
+        playTone(587.33, 0.16, "sine", 0);
+        playTone(783.99, 0.24, "sine", 0.1);
+      },
+      winAll: () => {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.28, "sine", i * 0.11));
+      }
+    };
+
+    // =========================================================================
+    // 4. 遊戲狀態與核心邏輯
+    // =========================================================================
+    const gridEl = document.getElementById("search-grid");
+    const targetBoxEl = document.getElementById("target-icon-box");
+    const targetDotsEl = document.getElementById("target-dots");
+    const roundEl = document.getElementById("stat-round");
+    const totalRoundsEl = document.getElementById("stat-total-rounds");
+    const foundEl = document.getElementById("stat-found");
+    const targetCountEl = document.getElementById("stat-target-count");
+    const roundBannerEl = document.getElementById("round-banner");
+    const winModal = document.getElementById("win-modal");
+    const winFoundTotalEl = document.getElementById("win-found-total");
+    const btnNextLevel = document.getElementById("btn-next-level");
+
+    let currentDifficulty = "easy";
+    let currentRound = 1;
+    let currentTargetId = "";
+    let foundInRound = 0;
+    let totalFoundSession = 0;
+    let roundQueue = [];
+    let isTransitioning = false;
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function updateDiffButtons() {
+      document.querySelectorAll(".diff-btn").forEach((btn) => {
+        const active = btn.dataset.diff === currentDifficulty;
+        btn.classList.toggle("bg-[#F37021]", active);
+        btn.classList.toggle("text-white", active);
+        btn.classList.toggle("bg-white", !active);
+        btn.classList.toggle("text-[#4A3728]", !active);
+      });
+    }
+
+    function renderTargetDots(foundCount, totalCount) {
+      targetDotsEl.innerHTML = Array.from({ length: totalCount })
+        .map((_, idx) => {
+          const lit = idx < foundCount;
+          return `
+            <span class="w-6 h-6 sm:w-7 sm:h-7 rounded-full border-2 flex items-center justify-center transition-all duration-200 ${
+              lit
+                ? "bg-[#16A34A] border-[#15803D] text-white scale-110"
+                : "bg-[#FAF7F2] border-[#D6CBC0] text-transparent"
+            }">
+              <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            </span>`;
+        })
+        .join("");
+    }
+
+    function startSession(diff = currentDifficulty) {
+      currentDifficulty = DIFFICULTY_CONFIG[diff] ? diff : "easy";
+      updateDiffButtons();
+
+      currentRound = 1;
+      totalFoundSession = 0;
+      roundQueue = shuffle(GRAPHIC_ICONS).slice(0, TOTAL_ROUNDS);
+      totalRoundsEl.textContent = String(TOTAL_ROUNDS);
+
+      winModal.classList.add("hidden");
+      winModal.classList.remove("flex");
+      loadRound();
+    }
+
+    function loadRound() {
+      const cfg = DIFFICULTY_CONFIG[currentDifficulty];
+      const targetIcon = roundQueue[currentRound - 1];
+      currentTargetId = targetIcon.id;
+      foundInRound = 0;
+      isTransitioning = false;
+
+      roundBannerEl.classList.add("hidden");
+      roundEl.textContent = String(currentRound);
+      foundEl.textContent = "0";
+      targetCountEl.textContent = String(cfg.targetCount);
+      targetBoxEl.innerHTML = targetIcon.svg;
+      renderTargetDots(0, cfg.targetCount);
+
+      // 準備干擾圖形（不與目標相同）
+      const distractorsPool = GRAPHIC_ICONS.filter((g) => g.id !== currentTargetId);
+      const tiles = [];
+
+      for (let i = 0; i < cfg.targetCount; i++) {
+        tiles.push(targetIcon);
+      }
+      while (tiles.length < cfg.totalTiles) {
+        const pick = distractorsPool[Math.floor(Math.random() * distractorsPool.length)];
+        tiles.push(pick);
+      }
+
+      const shuffledTiles = shuffle(tiles);
+
+      gridEl.className = `w-full grid gap-4 sm:gap-5 ${cfg.gridClass}`;
+      gridEl.innerHTML = shuffledTiles
+        .map(
+          (item, idx) => `
+          <button
+            type="button"
+            class="graphic-tile aspect-square w-full relative flex items-center justify-center focus:outline-none focus:ring-4 focus:ring-[#F37021]/40 cursor-pointer"
+            data-id="${item.id}"
+            data-idx="${idx}"
+            aria-label="圖形選項 ${idx + 1}"
+          >
+            ${item.svg}
+            <span class="found-badge hidden absolute top-2.5 right-2.5 w-9 h-9 rounded-full bg-[#16A34A] text-white items-center justify-center shadow-md">
+              <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            </span>
+          </button>
+        `
+        )
+        .join("");
+
+      gridEl.querySelectorAll(".graphic-tile").forEach((tile) => {
+        tile.addEventListener("click", () => handleTileClick(tile));
+      });
+    }
+
+    function handleTileClick(tile) {
+      if (isTransitioning) return;
+      if (tile.classList.contains("is-found")) return;
+
+      const cfg = DIFFICULTY_CONFIG[currentDifficulty];
+
+      if (tile.dataset.id === currentTargetId) {
+        tile.classList.remove("tile-hint");
+        tile.classList.add("is-found", "tile-pop");
+        const badge = tile.querySelector(".found-badge");
+        if (badge) {
+          badge.classList.remove("hidden");
+          badge.classList.add("flex");
+        }
+
+        foundInRound += 1;
+        totalFoundSession += 1;
+        foundEl.textContent = String(foundInRound);
+        renderTargetDots(foundInRound, cfg.targetCount);
+
+        if (foundInRound === cfg.targetCount) {
+          isTransitioning = true;
+          if (currentRound < TOTAL_ROUNDS) {
+            sfx.roundClear();
+            roundBannerEl.classList.remove("hidden");
+            setTimeout(() => {
+              currentRound += 1;
+              loadRound();
+            }, 1150);
+          } else {
+            setTimeout(showWinModal, 420);
+          }
+        } else {
+          sfx.found();
+        }
+      } else {
+        sfx.gentleMiss();
+        tile.classList.remove("tile-wobble");
+        void tile.offsetWidth;
+        tile.classList.add("tile-wobble");
+        setTimeout(() => tile.classList.remove("tile-wobble"), 360);
+      }
+    }
+
+    function showHint() {
+      if (isTransitioning) return;
+      const unfound = gridEl.querySelector(`.graphic-tile[data-id="${currentTargetId}"]:not(.is-found)`);
+      if (!unfound) return;
+      unfound.classList.remove("tile-hint");
+      void unfound.offsetWidth;
+      unfound.classList.add("tile-hint");
+    }
+
+    function showWinModal() {
+      sfx.winAll();
+      winFoundTotalEl.textContent = String(totalFoundSession);
+      btnNextLevel.style.display = currentDifficulty === "hard" ? "none" : "block";
+      winModal.classList.remove("hidden");
+      winModal.classList.add("flex");
+    }
+
+    // =========================================================================
+    // 5. 事件綁定與初始化
+    // =========================================================================
+    document.querySelectorAll(".diff-btn").forEach((btn) => {
+      btn.addEventListener("click", () => startSession(btn.dataset.diff));
+    });
+
+    document.getElementById("btn-hint").addEventListener("click", showHint);
+    document.getElementById("btn-restart").addEventListener("click", () => startSession(currentDifficulty));
+    document.getElementById("btn-play-again").addEventListener("click", () => startSession(currentDifficulty));
+    btnNextLevel.addEventListener("click", () => {
+      const next = currentDifficulty === "easy" ? "medium" : "hard";
+      startSession(next);
+    });
+
+    const btnSound = document.getElementById("btn-sound");
+    btnSound.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      btnSound.textContent = soundEnabled ? "🔊 音效開" : "🔇 靜音";
+    });
+
+    // 若嵌入在 iframe（例如 games.html 的舞台）中，自動隱藏返回大廳按鈕
+    if (window.self !== window.top) {
+      document.getElementById("back-to-lobby").style.display = "none";
+    }
+
+    // 支援網址參數 ?difficulty=easy | medium | hard
+    const urlDiff = new URLSearchParams(window.location.search).get("difficulty");
+    startSession(DIFFICULTY_CONFIG[urlDiff] ? urlDiff : "easy");
+  </script>
+</body>
+</html>
