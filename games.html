@@ -30,9 +30,11 @@
           <span class="font-mono-index text-xs text-[#F37021]" id="stage-domain"></span>
           <h2 class="font-serif-editorial text-2xl text-[#1C1917]" id="stage-title"></h2>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <button type="button" data-diff="easy" class="btn-hermes px-3.5 py-1.5 text-xs">初階難度</button>
+          <button type="button" data-diff="medium" class="btn-editorial px-3.5 py-1.5 text-xs">中階難度</button>
           <button type="button" data-diff="hard" class="btn-editorial px-3.5 py-1.5 text-xs">進階難度</button>
+          <a id="stage-fullscreen-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden btn-editorial px-3.5 py-1.5 text-xs font-mono-index">全螢幕開啟 ↗</a>
         </div>
       </div>
       <p id="stage-instructions" class="text-sm text-[#6B5E54] mb-4"></p>
@@ -49,11 +51,58 @@
     import { fetchGames, mountGamePlugin } from "./modules/games.module.js";
     import { escapeHTML } from "./modules/sanitizer.module.js";
 
+    // 內建獨立純圖形網頁遊戲備援（尚未寫入 Supabase 時仍可顯示並直接遊玩）
+    const BUILTIN_STANDALONE_GAMES = [
+      {
+        slug: "visual-memory-flip",
+        title: "圖形翻牌記憶配對",
+        cognitive_domain: "M-MEM",
+        difficulty: "初階 / 中階 / 進階",
+        engine_type: "external",
+        module_path_or_url: "game-memory-flip.html",
+        config_json: {
+          description: "純大圖形記憶配對訓練，無文字與倒數壓力，強化短期視覺記憶力。",
+          instructions: "點擊卡片翻開圖案，找出兩張完全相同的圖形即可配對成功。"
+        },
+        is_active: true
+      },
+      {
+        slug: "visual-target-search",
+        title: "圖形目標搜尋",
+        cognitive_domain: "M-ATT",
+        difficulty: "初階 / 中階 / 進階",
+        engine_type: "external",
+        module_path_or_url: "game-visual-search.html",
+        config_json: {
+          description: "純大圖形視覺搜尋訓練，從多張圖卡中找出與目標相同的圖案，強化專注力與視覺掃描能力。",
+          instructions: "觀察上方框內的目標圖形，點擊下方所有與目標完全相同的圖案即可過關。"
+        },
+        is_active: true
+      }
+    ];
+
+    function isSafeLocalHtml(path) {
+      return /^(?:\.\/)?[a-zA-Z0-9/_-]+\.html(?:\?.*)?$/i.test(String(path || "").trim());
+    }
+
     let selectedGame = null;
     let activeDifficulty = "easy";
 
     async function init() {
-      const { data } = await fetchGames();
+      let dbGames = [];
+      try {
+        const res = await fetchGames();
+        if (Array.isArray(res?.data)) dbGames = res.data;
+      } catch (err) {
+        console.warn("無法讀取資料庫遊戲清單，改用內建遊戲清單：", err);
+      }
+
+      const existingSlugs = new Set(dbGames.map((g) => g.slug));
+      const data = [
+        ...dbGames,
+        ...BUILTIN_STANDALONE_GAMES.filter((g) => !existingSlugs.has(g.slug))
+      ];
+
       const lobby = document.getElementById("games-lobby");
 
       lobby.innerHTML = data
@@ -63,8 +112,8 @@
           <div class="hairline-box p-6 bg-white flex flex-col justify-between">
             <div>
               <div class="flex items-center justify-between font-mono-index text-xs mb-3">
-                <span class="text-[#F37021]">${dom?.code || "COG"}</span>
-                <span class="px-2 py-0.5 bg-[#EFEAE2] text-[#4A3728]">${dom?.label || g.cognitive_domain}</span>
+                <span class="text-[#F37021]">${escapeHTML(dom?.code || "COG")}</span>
+                <span class="px-2 py-0.5 bg-[#EFEAE2] text-[#4A3728]">${escapeHTML(dom?.label || g.cognitive_domain)}</span>
               </div>
               <h3 class="font-serif-editorial text-xl text-[#1C1917] mb-2">${escapeHTML(g.title)}</h3>
               <p class="text-xs text-[#6B5E54] leading-relaxed mb-4">${escapeHTML(g.config_json?.description || "")}</p>
@@ -92,7 +141,6 @@
         });
       });
 
-      // 預設載入第一款遊戲
       if (data.length > 0) {
         selectedGame = data[0];
         launchSelected();
@@ -101,12 +149,34 @@
 
     async function launchSelected() {
       const wrapper = document.getElementById("game-stage-wrapper");
+      const stageEl = document.getElementById("game-stage");
+      const fullscreenLink = document.getElementById("stage-fullscreen-link");
       wrapper.classList.remove("hidden");
+
       const dom = getCategoryById("games", selectedGame.cognitive_domain);
       document.getElementById("stage-domain").textContent = `[${dom?.label || selectedGame.cognitive_domain}]`;
       document.getElementById("stage-title").textContent = selectedGame.title;
       document.getElementById("stage-instructions").textContent = selectedGame.config_json?.instructions || "";
-      await mountGamePlugin(selectedGame, document.getElementById("game-stage"), activeDifficulty);
+
+      const rawPath = String(selectedGame.module_path_or_url || "").trim();
+      if (selectedGame.engine_type === "external" && isSafeLocalHtml(rawPath)) {
+        const sep = rawPath.includes("?") ? "&" : "?";
+        const gameUrl = `${rawPath}${sep}difficulty=${encodeURIComponent(activeDifficulty)}`;
+        fullscreenLink.href = gameUrl;
+        fullscreenLink.classList.remove("hidden");
+        stageEl.innerHTML = `
+          <iframe
+            src="${escapeHTML(gameUrl)}"
+            title="${escapeHTML(selectedGame.title)}"
+            class="w-full min-h-[780px] border border-[#E5DDD5] bg-[#FAF7F2] rounded-xl"
+            loading="lazy"
+          ></iframe>
+        `;
+      } else {
+        fullscreenLink.classList.add("hidden");
+        await mountGamePlugin(selectedGame, stageEl, activeDifficulty);
+      }
+
       wrapper.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
