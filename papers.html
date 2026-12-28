@@ -24,13 +24,33 @@
     </div>
 
     <div class="grid lg:grid-cols-4 gap-8">
+      <!-- 左側：研究類別（保留） -->
       <div id="papers-sidebar" class="lg:col-span-1"></div>
+
+      <!-- 右側：篩選列 + 卡片網格 -->
       <div class="lg:col-span-3 space-y-6">
         <div id="papers-filter"></div>
-        <div id="papers-list" class="space-y-5"></div>
+        <div id="papers-list" class="grid sm:grid-cols-2 xl:grid-cols-3 gap-5"></div>
       </div>
     </div>
   </main>
+
+  <!-- 論文全文閱讀 Modal -->
+  <div id="paper-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#1C1917]/65 backdrop-blur-[2px] p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="modal-paper-title">
+    <div class="bg-white border border-[#E5DDD5] w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <!-- 固定頂部列 -->
+      <div class="flex items-center justify-between gap-3 px-6 py-4 bg-[#FAF7F2] hairline-b shrink-0">
+        <div id="modal-paper-badges" class="flex flex-wrap items-center gap-2 font-mono-index text-xs"></div>
+        <div class="flex items-center gap-2 shrink-0">
+          <div id="modal-paper-doi"></div>
+          <button type="button" id="btn-close-modal" class="btn-editorial px-3 py-1 text-xs font-mono-index" aria-label="關閉視窗">關閉 ×</button>
+        </div>
+      </div>
+
+      <!-- 可捲動全文內容 -->
+      <div id="modal-paper-body" class="p-6 sm:p-8 overflow-y-auto space-y-5"></div>
+    </div>
+  </div>
 
   <div id="site-footer"></div>
 
@@ -46,6 +66,106 @@
     import { ICONS } from "./modules/icons.module.js";
 
     const state = { year: "ALL", categoryId: "ALL", search: "" };
+    let currentPapers = [];
+
+    const modalEl = document.getElementById("paper-modal");
+    const modalBadgesEl = document.getElementById("modal-paper-badges");
+    const modalDoiEl = document.getElementById("modal-paper-doi");
+    const modalBodyEl = document.getElementById("modal-paper-body");
+
+    // 取得卡片縮圖：優先讀取封面欄位，否則自動擷取內文第一張圖片
+    function getPaperCoverUrl(paper) {
+      const direct = paper.cover_url || paper.thumbnail_url || paper.image_url || "";
+      if (isSafeHttpUrl(direct)) return direct;
+
+      const md = paper.abstract_md || "";
+      const mdImgMatch = md.match(/!\[[^\]]*\]\((https?:\/\/[^\s)]+)\)/i);
+      if (mdImgMatch && isSafeHttpUrl(mdImgMatch[1])) return mdImgMatch[1];
+
+      const htmlImgMatch = md.match(/<img[^>]+src=["'](https?:\/\/[^"']+)["']/i);
+      if (htmlImgMatch && isSafeHttpUrl(htmlImgMatch[1])) return htmlImgMatch[1];
+
+      return "";
+    }
+
+    // 將 Markdown 轉為純文字摘要預覽
+    function extractPlainExcerpt(md = "", maxLen = 110) {
+      const plain = String(md)
+        .replace(/!\[[^\]]*\]\([^)]*\)/g, "")        // 移除圖片
+        .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")     // 保留連結文字
+        .replace(/\$\$[\s\S]*?\$\$/g, " [公式] ")    // 區塊公式改為標記
+        .replace(/\$[^$\n]+\$/g, " [公式] ")         // 行內公式改為標記
+        .replace(/[`#>*_|~-]/g, " ")                 // 移除常見 Markdown 符號
+        .replace(/\s+/g, " ")
+        .trim();
+
+      if (!plain) return "點擊卡片查看完整論文摘要與研究內容。";
+      return plain.length > maxLen ? `${plain.slice(0, maxLen)}...` : plain;
+    }
+
+    // 開啟全文閱讀視窗
+    function openPaperModal(paper) {
+      const cat = getCategoryById("papers", paper.category_id);
+      const tags = Array.isArray(paper.tags) ? paper.tags : [];
+      const explicitCover = paper.cover_url || paper.thumbnail_url || paper.image_url || "";
+      const hasExplicitCover = isSafeHttpUrl(explicitCover);
+
+      modalBadgesEl.innerHTML = `
+        <span class="px-2 py-0.5 bg-[#1C1917] text-white">${escapeHTML(String(paper.year ?? ""))}</span>
+        <span class="px-2 py-0.5 bg-[#EFEAE2] text-[#4A3728]">${escapeHTML(cat?.code || paper.category_id || "")} · ${escapeHTML(cat?.label || "")}</span>
+      `;
+
+      modalDoiEl.innerHTML = isSafeHttpUrl(paper.doi_url)
+        ? `<a href="${escapeHTML(paper.doi_url)}" target="_blank" rel="noopener noreferrer" class="btn-editorial px-3 py-1 text-xs font-mono-index inline-flex items-center gap-1.5">DOI / 原文 ${ICONS.external}</a>`
+        : "";
+
+      modalBodyEl.innerHTML = `
+        <div class="space-y-2 pb-4 hairline-b">
+          <h2 id="modal-paper-title" class="font-serif-editorial text-2xl sm:text-3xl text-[#1C1917] leading-snug">${escapeHTML(paper.title || "")}</h2>
+          ${paper.authors ? `<p class="text-sm text-[#4A3728]"><strong>作者：</strong>${escapeHTML(paper.authors)}</p>` : ""}
+          ${paper.journal ? `<p class="text-sm text-[#6B5E54] italic">${escapeHTML(paper.journal)}</p>` : ""}
+        </div>
+
+        ${
+          hasExplicitCover
+            ? `<figure class="border border-[#E5DDD5] bg-[#FAF7F2] overflow-hidden">
+                 <img src="${escapeHTML(explicitCover)}" alt="${escapeHTML(paper.title || "論文配圖")}" class="w-full max-h-[380px] object-cover" />
+               </figure>`
+            : ""
+        }
+
+        <div class="editorial-prose text-sm sm:text-[15px] p-5 bg-[#FDFBF7] saddle-stitch">
+          ${renderMarkdown(paper.abstract_md || "")}
+        </div>
+
+        ${
+          tags.length
+            ? `<div class="pt-2 flex flex-wrap gap-1.5">
+                 ${tags.map((t) => `<span class="font-mono-index text-xs px-2.5 py-0.5 bg-[#EFEAE2] text-[#4A3728]">#${escapeHTML(t)}</span>`).join("")}
+               </div>`
+            : ""
+        }
+      `;
+
+      modalBodyEl.scrollTop = 0;
+      modalEl.classList.remove("hidden");
+      modalEl.classList.add("flex");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closePaperModal() {
+      modalEl.classList.add("hidden");
+      modalEl.classList.remove("flex");
+      document.body.style.overflow = "";
+    }
+
+    document.getElementById("btn-close-modal").addEventListener("click", closePaperModal);
+    modalEl.addEventListener("click", (e) => {
+      if (e.target === modalEl) closePaperModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !modalEl.classList.contains("hidden")) closePaperModal();
+    });
 
     async function init() {
       const years = await fetchPaperYears();
@@ -82,42 +202,104 @@
     async function loadPapers() {
       const listEl = document.getElementById("papers-list");
       const { data } = await fetchPapers(state);
+      currentPapers = data || [];
 
-      if (!data.length) {
-        listEl.innerHTML = `<div class="hairline-box p-8 text-center text-sm text-[#6B5E54]">查無符合條件的研究論文。</div>`;
+      if (!currentPapers.length) {
+        listEl.innerHTML = `<div class="sm:col-span-2 xl:col-span-3 hairline-box p-8 text-center text-sm text-[#6B5E54] bg-white">查無符合條件的研究論文。</div>`;
         return;
       }
 
-      listEl.innerHTML = data
-        .map((p) => {
+      listEl.innerHTML = currentPapers
+        .map((p, idx) => {
           const cat = getCategoryById("papers", p.category_id);
           const tags = Array.isArray(p.tags) ? p.tags : [];
+          const coverUrl = getPaperCoverUrl(p);
+          const excerpt = extractPlainExcerpt(p.abstract_md || "");
+          const catCode = escapeHTML(cat?.code || p.category_id || "");
+          const catLabel = escapeHTML(cat?.label || "");
+          const yearStr = escapeHTML(String(p.year ?? ""));
+
+          const mediaHtml = coverUrl
+            ? `<img src="${escapeHTML(coverUrl)}" alt="${escapeHTML(p.title || "研究論文封面")}" loading="lazy" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+               <div class="hidden w-full h-full flex flex-col justify-between p-4 bg-gradient-to-br from-[#FAF7F2] to-[#EFEAE2]">
+                 <span class="font-mono-index text-[11px] text-[#6B5E54]">[RESEARCH ARCHIVE]</span>
+                 <div>
+                   <div class="font-mono-index text-xs text-[#F37021]">${catCode}</div>
+                   <div class="font-serif-editorial text-lg text-[#4A3728] mt-0.5">${catLabel || "研究論文典藏"}</div>
+                 </div>
+               </div>`
+            : `<div class="w-full h-full flex flex-col justify-between p-4 bg-gradient-to-br from-[#FAF7F2] to-[#EFEAE2]">
+                 <span class="font-mono-index text-[11px] text-[#6B5E54]">[RESEARCH ARCHIVE]</span>
+                 <div>
+                   <div class="font-mono-index text-xs text-[#F37021]">${catCode}</div>
+                   <div class="font-serif-editorial text-lg text-[#4A3728] mt-0.5">${catLabel || "研究論文典藏"}</div>
+                 </div>
+               </div>`;
+
           return `
-          <article class="hairline-box p-6 bg-white">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <div class="flex items-center gap-2 font-mono-index text-xs">
-                <span class="px-2 py-0.5 bg-[#1C1917] text-white">${p.year}</span>
-                <span class="px-2 py-0.5 bg-[#EFEAE2] text-[#4A3728]">${cat?.code || p.category_id} · ${cat?.label || ""}</span>
+            <article
+              data-paper-index="${idx}"
+              tabindex="0"
+              role="button"
+              class="group hairline-box bg-white flex flex-col overflow-hidden cursor-pointer transition-all duration-200 hover:border-[#F37021] hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[#F37021]"
+            >
+              <!-- 圖片預覽區 -->
+              <div class="relative aspect-[16/10] w-full bg-[#FAF7F2] overflow-hidden hairline-b shrink-0">
+                ${mediaHtml}
+                <div class="absolute top-2.5 left-2.5 flex flex-wrap items-center gap-1.5 font-mono-index text-[11px]">
+                  <span class="px-2 py-0.5 bg-[#1C1917]/90 text-white">${yearStr}</span>
+                  <span class="px-2 py-0.5 bg-white/95 text-[#4A3728] border border-[#E5DDD5]">${catCode}</span>
+                </div>
               </div>
-              ${
-                isSafeHttpUrl(p.doi_url)
-                  ? `<a href="${p.doi_url}" target="_blank" rel="noopener noreferrer" class="btn-editorial px-3 py-1 text-xs font-mono-index inline-flex items-center gap-1.5">DOI / 原文 ${ICONS.external}</a>`
-                  : ""
-              }
-            </div>
-            <h2 class="font-serif-editorial text-xl text-[#1C1917] mb-2">${escapeHTML(p.title)}</h2>
-            <p class="text-xs text-[#4A3728] mb-1"><strong>作者：</strong>${escapeHTML(p.authors || "")}</p>
-            <p class="text-xs text-[#6B5E54] italic mb-4">${escapeHTML(p.journal || "")}</p>
-            <div class="editorial-prose text-sm p-4 bg-[#FDFBF7] saddle-stitch">${renderMarkdown(p.abstract_md || "")}</div>
-            ${
-              tags.length
-                ? `<div class="mt-4 flex flex-wrap gap-1.5">${tags.map((t) => `<span class="font-mono-index text-[11px] px-2 py-0.5 bg-[#EFEAE2] text-[#4A3728]">#${escapeHTML(t)}</span>`).join("")}</div>`
-                : ""
-            }
-          </article>
-        `;
+
+              <!-- 標題與摘要區 -->
+              <div class="p-4 flex-1 flex flex-col">
+                <p class="font-mono-index text-[11px] text-[#F37021] mb-1 truncate">${catLabel || catCode}</p>
+                <h2 class="font-serif-editorial text-base text-[#1C1917] leading-snug line-clamp-2 group-hover:text-[#F37021] transition-colors">
+                  ${escapeHTML(p.title || "")}
+                </h2>
+
+                ${
+                  p.authors || p.journal
+                    ? `<p class="text-[11px] text-[#6B5E54] mt-1.5 truncate">${escapeHTML(p.authors || p.journal || "")}</p>`
+                    : ""
+                }
+
+                <p class="text-xs text-[#4A3728] leading-relaxed mt-3 line-clamp-3 flex-1">
+                  ${escapeHTML(excerpt)}
+                </p>
+
+                <!-- 卡片底部：標籤與閱讀提示 -->
+                <div class="mt-4 pt-3 hairline-t flex items-center justify-between gap-2">
+                  <div class="flex flex-wrap gap-1 min-w-0">
+                    ${tags
+                      .slice(0, 2)
+                      .map((t) => `<span class="font-mono-index text-[10px] px-1.5 py-0.5 bg-[#EFEAE2] text-[#4A3728] truncate max-w-[90px]">#${escapeHTML(t)}</span>`)
+                      .join("")}
+                    ${tags.length > 2 ? `<span class="font-mono-index text-[10px] text-[#6B5E54]">+${tags.length - 2}</span>` : ""}
+                  </div>
+                  <span class="font-mono-index text-[11px] text-[#F37021] shrink-0 group-hover:translate-x-0.5 transition-transform">閱讀全文 →</span>
+                </div>
+              </div>
+            </article>
+          `;
         })
         .join("");
+
+      // 綁定卡片點擊與鍵盤 Enter 開啟全文
+      listEl.querySelectorAll("[data-paper-index]").forEach((card) => {
+        const open = () => {
+          const paper = currentPapers[Number(card.dataset.paperIndex)];
+          if (paper) openPaperModal(paper);
+        };
+        card.addEventListener("click", open);
+        card.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            open();
+          }
+        });
+      });
     }
 
     mountNavbar();
