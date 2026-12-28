@@ -4,185 +4,608 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" href="data:," />
-  <title>05. 認知訓練遊戲平台｜失智症知識典藏平台</title>
+  <title>圖形翻牌記憶配對｜高齡友善認知訓練</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" />
-  <link rel="stylesheet" href="styles/editorial.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap" />
+  <style>
+    :root {
+      --bg-paper: #FAF7F2;
+      --ink-dark: #1C1917;
+      --ink-brown: #4A3728;
+      --accent-hermes: #F37021;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-paper);
+      color: var(--ink-dark);
+      font-family: "Noto Sans TC", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body.is-embedded {
+      overflow: hidden;
+    }
+
+    .font-serif-editorial { font-family: "Noto Serif TC", serif; }
+    .font-mono-index { font-family: "JetBrains Mono", monospace; }
+
+    /* 純 CSS 鎖定網格與卡片大小（不因 CDN 延遲跑版） */
+    .game-grid {
+      display: grid;
+      width: 100%;
+      margin: 0 auto;
+      gap: 1rem;
+    }
+
+    .game-grid.grid-easy {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      max-width: 680px;
+    }
+    @media (min-width: 640px) {
+      .game-grid.grid-easy {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1.25rem;
+      }
+    }
+
+    .game-grid.grid-medium {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      max-width: 760px;
+    }
+    @media (min-width: 640px) {
+      .game-grid.grid-medium {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 1.15rem;
+      }
+    }
+
+    .game-grid.grid-hard {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      max-width: 760px;
+      gap: 0.9rem;
+    }
+    @media (min-width: 640px) {
+      .game-grid.grid-hard { gap: 1.1rem; }
+    }
+
+    /* 3D 翻牌容器（嚴格 1:1 正方形） */
+    .card-scene {
+      display: block;
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+      perspective: 1000px;
+      -webkit-perspective: 1000px;
+    }
+
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
+    }
+
+    .card-scene.is-flipped .card-inner {
+      transform: rotateY(180deg);
+      -webkit-transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 1.15rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .card-back {
+      background-color: #4A3728;
+      background-image: radial-gradient(rgba(250, 247, 242, 0.14) 2px, transparent 2px);
+      background-size: 18px 18px;
+      border: 4px solid #E5DDD5;
+      box-shadow: 0 6px 14px rgba(28, 25, 23, 0.12);
+    }
+
+    .card-scene:not(.is-flipped):hover .card-back {
+      border-color: #F37021;
+    }
+
+    .card-front {
+      background-color: #FFFFFF;
+      border: 4px solid #D6CBC0;
+      transform: rotateY(180deg);
+      -webkit-transform: rotateY(180deg);
+      box-shadow: 0 6px 16px rgba(28, 25, 23, 0.08);
+    }
+
+    .card-scene.is-matched .card-front {
+      border-color: #16A34A;
+      background-color: #F0FDF4;
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18);
+    }
+
+    /* 鎖定卡片內 SVG 圖案比例，絕不撐爆版面 */
+    .card-svg {
+      display: block;
+      width: 78%;
+      height: 78%;
+      max-width: 100%;
+      max-height: 100%;
+      pointer-events: none;
+    }
+
+    .back-svg {
+      display: block;
+      width: 50%;
+      height: 50%;
+      opacity: 0.85;
+      pointer-events: none;
+    }
+
+    .match-badge {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 30px;
+      height: 30px;
+      border-radius: 9999px;
+      background-color: #16A34A;
+      color: #FFFFFF;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    }
+
+    .card-scene.is-matched .match-badge {
+      display: flex;
+    }
+
+    @keyframes matchPop {
+      0% { transform: rotateY(180deg) scale(1); }
+      50% { transform: rotateY(180deg) scale(1.05); }
+      100% { transform: rotateY(180deg) scale(1); }
+    }
+    .card-scene.just-matched .card-inner { animation: matchPop 0.4s ease; }
+
+    .btn-primary {
+      background-color: var(--accent-hermes);
+      color: #FFFFFF;
+      border: 2px solid var(--accent-hermes);
+      transition: all 0.2s ease;
+    }
+    .btn-primary:hover { background-color: #D95E14; border-color: #D95E14; }
+
+    .btn-secondary {
+      background-color: #FFFFFF;
+      color: var(--ink-brown);
+      border: 2px solid #D6CBC0;
+      transition: all 0.2s ease;
+    }
+    .btn-secondary:hover { border-color: var(--ink-brown); background-color: #EFEAE2; }
+  </style>
 </head>
 <body>
-  <div id="site-navbar"></div>
-
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-10">
-    <div class="pb-5 mb-8 hairline-b">
-      <p class="font-mono-index text-xs text-[#F37021]">05. [COGNITIVE TRAINING REGISTRY]</p>
-      <h1 class="font-serif-editorial text-3xl text-[#1C1917] mt-1">高齡友善認知訓練遊戲平台</h1>
-      <p class="text-sm text-[#6B5E54] mt-2">模組化外掛登錄架構：大字體、高對比、無焦慮倒數計時，支援隨時新增內建或外部互動遊戲。</p>
-    </div>
-
-    <!-- 遊戲大廳清單 -->
-    <div id="games-lobby" class="grid md:grid-cols-2 lg:grid-cols-3 gap-5 mb-10"></div>
-
-    <!-- 遊戲遊玩舞台 -->
-    <section id="game-stage-wrapper" class="hidden">
-      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+  <!-- 獨立開啟時才顯示頂部導覽列（嵌入 games.html 時自動隱藏，避免重複） -->
+  <header id="standalone-header" class="border-b border-[#E5DDD5] bg-white/95 sticky top-0 z-20">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <a href="games.html" class="btn-secondary px-3.5 py-2 rounded-lg text-sm font-medium">← 返回大廳</a>
         <div>
-          <span class="font-mono-index text-xs text-[#F37021]" id="stage-domain"></span>
-          <h2 class="font-serif-editorial text-2xl text-[#1C1917]" id="stage-title"></h2>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" data-diff="easy" class="btn-hermes px-3.5 py-1.5 text-xs">初階難度</button>
-          <button type="button" data-diff="medium" class="btn-editorial px-3.5 py-1.5 text-xs">中階難度</button>
-          <button type="button" data-diff="hard" class="btn-editorial px-3.5 py-1.5 text-xs">進階難度</button>
-          <a id="stage-fullscreen-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden btn-editorial px-3.5 py-1.5 text-xs font-mono-index">全螢幕開啟 ↗</a>
+          <p class="font-mono-index text-xs text-[#F37021]">GAME 01 · VISUAL MEMORY</p>
+          <h1 class="font-serif-editorial text-xl sm:text-2xl text-[#1C1917] font-bold">圖形翻牌記憶配對</h1>
         </div>
       </div>
-      <p id="stage-instructions" class="text-sm text-[#6B5E54] mb-4"></p>
-      <div id="game-stage"></div>
-    </section>
+
+      <div class="inline-flex rounded-lg overflow-hidden border-2 border-[#D6CBC0] bg-white" role="group" aria-label="難度選擇">
+        <button type="button" data-diff="easy" class="diff-btn px-3.5 py-2 text-sm font-semibold">初階 (6張)</button>
+        <button type="button" data-diff="medium" class="diff-btn px-3.5 py-2 text-sm font-semibold border-x border-[#E5DDD5]">中階 (12張)</button>
+        <button type="button" data-diff="hard" class="diff-btn px-3.5 py-2 text-sm font-semibold">進階 (16張)</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 遊戲主舞台 -->
+  <main id="game-root" class="max-w-4xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6">
+    <!-- 狀態與溫和輔助列（無倒數計時） -->
+    <div class="bg-white border border-[#E5DDD5] rounded-2xl p-4 mb-5 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+      <div class="flex flex-wrap items-center gap-5 sm:gap-7">
+        <div>
+          <span class="block text-xs text-[#6B5E54] font-mono-index">已配對組數</span>
+          <span class="text-2xl sm:text-3xl font-bold text-[#1C1917]">
+            <span id="stat-matched" class="text-[#16A34A]">0</span>
+            <span class="text-[#6B5E54] text-xl"> / <span id="stat-total">3</span></span>
+          </span>
+        </div>
+        <div class="h-9 w-px bg-[#E5DDD5]"></div>
+        <div>
+          <span class="block text-xs text-[#6B5E54] font-mono-index">翻牌次數</span>
+          <span id="stat-moves" class="text-2xl sm:text-3xl font-bold text-[#4A3728]">0</span>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="btn-sound" class="btn-secondary px-3 py-2 rounded-xl text-sm font-semibold" aria-label="音效開關">
+          🔊 音效開
+        </button>
+        <button type="button" id="btn-peek" class="btn-secondary px-4 py-2 rounded-xl text-sm sm:text-base font-semibold">
+          👀 偷看提示
+        </button>
+        <button type="button" id="btn-restart" class="btn-primary px-4 py-2 rounded-xl text-sm sm:text-base font-semibold">
+          ↻ 重新開始
+        </button>
+      </div>
+    </div>
+
+    <!-- 翻牌網格區 -->
+    <div id="card-grid" class="game-grid grid-easy"></div>
   </main>
 
-  <div id="site-footer"></div>
+  <!-- 過關鼓勵彈窗 -->
+  <div id="win-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+    <div class="bg-[#FAF7F2] border-4 border-[#F37021] rounded-3xl max-w-md w-full p-7 text-center shadow-2xl space-y-4">
+      <div class="w-20 h-20 mx-auto rounded-full bg-[#FFF4EC] border-2 border-[#F37021] flex items-center justify-center">
+        <svg viewBox="0 0 100 100" width="56" height="56" aria-hidden="true">
+          <path d="M28 22 H72 V44 C72 58 62 68 50 68 C38 68 28 58 28 44 Z" fill="#F59E0B" stroke="#92400E" stroke-width="4"/>
+          <path d="M28 30 H16 C16 44 22 50 29 50" fill="none" stroke="#92400E" stroke-width="4" stroke-linecap="round"/>
+          <path d="M72 30 H84 C84 44 78 50 71 50" fill="none" stroke="#92400E" stroke-width="4" stroke-linecap="round"/>
+          <rect x="44" y="68" width="12" height="14" fill="#D97706" stroke="#92400E" stroke-width="3"/>
+          <rect x="32" y="80" width="36" height="8" rx="4" fill="#92400E"/>
+          <polygon points="50,30 53,39 62,39 55,44 57,53 50,48 43,53 45,44 38,39 47,39" fill="#FEF3C7"/>
+        </svg>
+      </div>
+      <h2 class="font-serif-editorial text-2xl sm:text-3xl font-bold text-[#1C1917]">太棒了！全部配對成功</h2>
+      <p class="text-base sm:text-lg text-[#4A3728]">
+        本次共翻牌 <strong id="win-moves" class="text-[#F37021] text-2xl">0</strong> 次，記憶力表現非常出色！
+      </p>
+      <div class="flex flex-col sm:flex-row gap-3 pt-2">
+        <button type="button" id="btn-play-again" class="btn-secondary flex-1 py-3 rounded-xl text-base font-bold">再玩一次</button>
+        <button type="button" id="btn-next-level" class="btn-primary flex-1 py-3 rounded-xl text-base font-bold">挑戰下一難度</button>
+      </div>
+    </div>
+  </div>
 
-  <script type="module">
-    import { getCategoryById } from "./config/taxonomy.config.js";
-    import { mountNavbar } from "./components/navbar.js";
-    import { mountFooter } from "./components/footer.js";
-    import { fetchGames, mountGamePlugin } from "./modules/games.module.js";
-    import { escapeHTML } from "./modules/sanitizer.module.js";
-
-    // 內建獨立純圖形網頁遊戲備援（尚未寫入 Supabase 時仍可顯示並直接遊玩）
-    const BUILTIN_STANDALONE_GAMES = [
+  <script>
+    const GRAPHIC_ICONS = [
       {
-        slug: "visual-memory-flip",
-        title: "圖形翻牌記憶配對",
-        cognitive_domain: "M-MEM",
-        difficulty: "初階 / 中階 / 進階",
-        engine_type: "external",
-        module_path_or_url: "game-memory-flip.html",
-        config_json: {
-          description: "純大圖形記憶配對訓練，無文字與倒數壓力，強化短期視覺記憶力。",
-          instructions: "點擊卡片翻開圖案，找出兩張完全相同的圖形即可配對成功。"
-        },
-        is_active: true
+        id: "apple",
+        svg: `<svg viewBox="0 0 120 120" class="card-svg" aria-hidden="true">
+          <path d="M60 30 C60 18 68 12 76 12" fill="none" stroke="#78350F" stroke-width="6" stroke-linecap="round"/>
+          <path d="M62 28 C74 16 92 20 88 34 C76 38 66 34 62 28 Z" fill="#22C55E" stroke="#15803D" stroke-width="3"/>
+          <path d="M60 36 C42 26 18 38 20 66 C22 92 42 108 56 104 C59 103 61 103 64 104 C78 108 98 92 100 66 C102 38 78 26 60 36 Z" fill="#EF4444" stroke="#B91C1C" stroke-width="4"/>
+          <ellipse cx="40" cy="56" rx="7" ry="13" transform="rotate(-20 40 56)" fill="#FCA5A5" opacity="0.65"/>
+        </svg>`
       },
       {
-        slug: "visual-target-search",
-        title: "圖形目標搜尋",
-        cognitive_domain: "M-ATT",
-        difficulty: "初階 / 中階 / 進階",
-        engine_type: "external",
-        module_path_or_url: "game-visual-search.html",
-        config_json: {
-          description: "純大圖形視覺搜尋訓練，從多張圖卡中找出與目標相同的圖案，強化專注力與視覺掃描能力。",
-          instructions: "觀察上方框內的目標圖形，點擊下方所有與目標完全相同的圖案即可過關。"
-        },
-        is_active: true
+        id: "sunflower",
+        svg: `<svg viewBox="0 0 120 120" class="card-svg" aria-hidden="true">
+          <g fill="#FACC15" stroke="#CA8A04" stroke-width="3">
+            <ellipse cx="60" cy="20" rx="11" ry="18"/><ellipse cx="60" cy="100" rx="11" ry="18"/>
+            <ellipse cx="20" cy="60" rx="18" ry="11"/><ellipse cx="100" cy="60" rx="18" ry="11"/>
+            <ellipse cx="32" cy="32" rx="11" ry="18" transform="rotate(-45 32 32)"/>
+            <ellipse cx="88" cy="88" rx="11" ry="18" transform="rotate(-45 88 88)"/>
+            <ellipse cx="88" cy="32" rx="11" ry="18" transform="rotate(45 88 32)"/>
+            <ellipse cx="32" cy="88" rx="11" ry="18" transform="rotate(45 32 88)"/>
+          </g>
+          <circle cx="60" cy="60" r="24" fill="#78350F" stroke="#451A03" stroke-width="4"/>
+          <circle cx="52" cy="54" r="3" fill="#FDE047"/><circle cx="68" cy="54" r="3" fill="#FDE047"/>
+          <circle cx="60" cy="66" r="3" fill="#FDE047"/>
+        </svg>`
+      },
+      {
+        id: "teacup",
+        svg: `<svg viewBox="0 0 120 120" class="card-svg" aria-hidden="true">
+          <path d="M44 26 Q38 18 44 10" fill="none" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"/>
+          <path d="M60 24 Q54 16 60 8" fill="none" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"/>
+          <path d="M76 26 Q70 18 76 10" fill="none" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"/>
+          <path d="M84 48 H94 C104 48 104 72 92 72 H82" fill="none" stroke="#1D4ED8" stroke-width="8" stroke-linecap="round"/>
+          <path d="M24 42 H86 V66 C86 84 72 94 55 94 C38 94 24 84 24 66 Z" fill="#3B82F6" stroke="#1D4ED8" stroke-width="4"/>
+          <ellipse cx="55" cy="100" rx="40" ry="8" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="4"/>
+          <path d="M34 56 H76" stroke="#93C5FD" stroke-width="5" stroke-linecap="round"/>
+        </svg>`
+      },
+      {
+        id: "cat",
+        svg: `<svg viewBox="0 0 120 120" class="card-svg" aria-hidden="true">
+          <polygon points="24,52 28,16 54,36" fill="#FB923C" stroke="#C2410C" stroke-width="4" stroke-linejoin="round"/>
+          <polygon points="96,52 92,16 66,36" fill="#FB923C" stroke="#C2410C" stroke-width="4" stroke-linejoin="round"/>
+          <polygon points="31,46 33,26 48,37" fill="#FED7AA"/><polygon points="89,46 87,26 72,37" fill="#FED7AA"/>
+          <ellipse cx="60" cy="68" rx="40" ry="34" fill="#FB923C" stroke="#C2410C" stroke-width="4"/>
+          <circle cx="44" cy="64" r="6" fill="#1C1917"/><circle cx="76" cy="64" r="6" fill="#1C1917"/>
+          <circle cx="42" cy="62" r="2" fill="#FFFFFF"/><circle cx="74" cy="62" r="2" fill="#FFFFFF"/>
+          <polygon points="55,74 65,74 60,81" fill="#F43F5E"/>
+          <path d="M50 85 Q55 90 60 84 Q65 90 70 85" fill="none" stroke="#7C2D12" stroke-width="3.5" stroke-linecap="round"/>
+        </svg>`
+      },
+      {
+        id: "umbrella",
+        svg: `<svg viewBox="0 0 120 120" class="card-svg" aria-hidden="true">
+          <line x1="60" y1="14" x2="60" y2="94" stroke="#334155" stroke-width="6" stroke-linecap="round"/>
+          <path d="M60 94 C60 106 44 106 44 96" fill="none" stroke="#334155" stroke-width="6" stroke-linecap="round"/>
+          <path d="M16 62 C16 32 36 20 60 20 C84 20 104 32 104 62 C92 54 80 54 74 62 C68 54 52 54 46 62 C40 54 28 54 16 62 Z" fill="#EC4899" stroke="#BE185D" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M60 20 C48 32 46 48 46 62" fill="none" stroke="#FBCFE8" stroke-width="3.5"/>
+          <path d="M60 20 C72 32 74 48 74 62" fill="none" stroke="#FBCFE8" stroke-width="3.5"/>
+        </svg>`
+      },
+      {
+        id: "tree",
+        svg: `<svg viewBox="0 0 120 120" class="card-svg" aria-hidden="true">
+          <rect x="50" y="68" width="20" height="38" rx="4" fill="#92400E" stroke="#451A03" stroke-width="4"/>
+          <circle cx="60" cy="40" r="24" fill="#16A34A" stroke="#166534" stroke-width="4"/>
+          <circle cx="38" cy="58" r="22" fill="#22C55E" stroke="#166534" stroke-width="4"/>
+          <circle cx="82" cy="58" r="22" fill="#22C55E" stroke="#166534" stroke-width="4"/>
+          <circle cx="60" cy="56" r="22" fill="#22C55E"/>
+          <circle cx="48" cy="48" r="5" fill="#FDE047"/><circle cx="72" cy="44" r="5" fill="#FDE047"/><circle cx="64" cy="64" r="5" fill="#FDE047"/>
+        </svg>`
+      },
+      {
+        id: "grapes",
+        svg: `<svg viewBox="0 0 120 120" class="card-svg" aria-hidden="true">
+          <path d="M60 26 V12" stroke="#78350F" stroke-width="6" stroke-linecap="round"/>
+          <path d="M60 22 C76 12 92 18 86 30 C74 34 64 28 60 22 Z" fill="#22C55E" stroke="#15803D" stroke-width="3"/>
+          <g fill="#9333EA" stroke="#581C87" stroke-width="3.5">
+            <circle cx="42" cy="44" r="14"/><circle cx="60" cy="44" r="14"/><circle cx="78" cy="44" r="14"/>
+            <circle cx="51" cy="64" r="14"/><circle cx="69" cy="64" r="14"/><circle cx="60" cy="84" r="14"/>
+          </g>
+          <circle cx="38" cy="40" r="3.5" fill="#E9D5FF"/><circle cx="56" cy="40" r="3.5" fill="#E9D5FF"/><circle cx="74" cy="40" r="3.5" fill="#E9D5FF"/>
+        </svg>`
+      },
+      {
+        id: "fish",
+        svg: `<svg viewBox="0 0 120 120" class="card-svg" aria-hidden="true">
+          <polygon points="82,60 108,34 108,86" fill="#0EA5E9" stroke="#0369A1" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M52 34 C60 18 76 20 74 38" fill="#38BDF8" stroke="#0369A1" stroke-width="4"/>
+          <ellipse cx="52" cy="60" rx="38" ry="26" fill="#06B6D4" stroke="#0E7490" stroke-width="4"/>
+          <path d="M48 36 Q56 60 48 84" fill="none" stroke="#CFFAFE" stroke-width="5"/>
+          <path d="M62 38 Q70 60 62 82" fill="none" stroke="#CFFAFE" stroke-width="5"/>
+          <circle cx="32" cy="54" r="6" fill="#FFFFFF" stroke="#0E7490" stroke-width="2"/>
+          <circle cx="30" cy="54" r="3" fill="#0F172A"/>
+        </svg>`
       }
     ];
 
-    function isSafeLocalHtml(path) {
-      return /^(?:\.\/)?[a-zA-Z0-9/_-]+\.html(?:\?.*)?$/i.test(String(path || "").trim());
+    const CARD_BACK_ICON = `<svg viewBox="0 0 80 80" class="back-svg" aria-hidden="true">
+      <circle cx="40" cy="40" r="28" fill="none" stroke="#F37021" stroke-width="3" stroke-dasharray="6 5"/>
+      <polygon points="40,18 47,33 62,40 47,47 40,62 33,47 18,40 33,33" fill="#FAF7F2" opacity="0.9"/>
+      <circle cx="40" cy="40" r="6" fill="#F37021"/>
+    </svg>`;
+
+    const DIFFICULTY_CONFIG = {
+      easy:   { pairs: 3, gridClass: "grid-easy" },
+      medium: { pairs: 6, gridClass: "grid-medium" },
+      hard:   { pairs: 8, gridClass: "grid-hard" }
+    };
+
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function playTone(freq, duration = 0.14, type = "sine", delay = 0) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const start = audioCtx.currentTime + delay;
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.exponentialRampToValueAtTime(0.14, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(start);
+        osc.stop(start + duration + 0.02);
+      } catch {}
     }
 
-    let selectedGame = null;
-    let activeDifficulty = "easy";
+    const sfx = {
+      flip: () => playTone(380, 0.09, "triangle"),
+      match: () => { playTone(523.25, 0.16, "sine", 0); playTone(659.25, 0.22, "sine", 0.1); },
+      win: () => { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.28, "sine", i * 0.11)); }
+    };
 
-    async function init() {
-      let dbGames = [];
-      try {
-        const res = await fetchGames();
-        if (Array.isArray(res?.data)) dbGames = res.data;
-      } catch (err) {
-        console.warn("無法讀取資料庫遊戲清單，改用內建遊戲清單：", err);
+    const gridEl = document.getElementById("card-grid");
+    const matchedEl = document.getElementById("stat-matched");
+    const totalEl = document.getElementById("stat-total");
+    const movesEl = document.getElementById("stat-moves");
+    const winModal = document.getElementById("win-modal");
+    const winMovesEl = document.getElementById("win-moves");
+    const btnNextLevel = document.getElementById("btn-next-level");
+    const gameRoot = document.getElementById("game-root");
+
+    const params = new URLSearchParams(window.location.search);
+    const isEmbedded = window.self !== window.top || params.get("embed") === "1";
+
+    function notifyParentHeight() {
+      if (!isEmbedded) return;
+      const h = Math.ceil(gameRoot.getBoundingClientRect().height + 16);
+      window.parent.postMessage({ type: "COGNITIVE_GAME_HEIGHT", height: h }, "*");
+    }
+
+    if (isEmbedded) {
+      document.body.classList.add("is-embedded");
+      document.getElementById("standalone-header").style.display = "none";
+      if (typeof ResizeObserver !== "undefined") {
+        new ResizeObserver(notifyParentHeight).observe(gameRoot);
       }
+      window.addEventListener("load", notifyParentHeight);
+      window.addEventListener("resize", notifyParentHeight);
+    }
 
-      const existingSlugs = new Set(dbGames.map((g) => g.slug));
-      const data = [
-        ...dbGames,
-        ...BUILTIN_STANDALONE_GAMES.filter((g) => !existingSlugs.has(g.slug))
-      ];
+    let currentDifficulty = "easy";
+    let flippedCards = [];
+    let matchedPairs = 0;
+    let totalPairs = 3;
+    let moves = 0;
+    let isLocked = false;
 
-      const lobby = document.getElementById("games-lobby");
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
 
-      lobby.innerHTML = data
-        .map((g, i) => {
-          const dom = getCategoryById("games", g.cognitive_domain);
-          return `
-          <div class="hairline-box p-6 bg-white flex flex-col justify-between">
-            <div>
-              <div class="flex items-center justify-between font-mono-index text-xs mb-3">
-                <span class="text-[#F37021]">${escapeHTML(dom?.code || "COG")}</span>
-                <span class="px-2 py-0.5 bg-[#EFEAE2] text-[#4A3728]">${escapeHTML(dom?.label || g.cognitive_domain)}</span>
+    function updateDiffButtons() {
+      document.querySelectorAll(".diff-btn").forEach((btn) => {
+        const active = btn.dataset.diff === currentDifficulty;
+        btn.classList.toggle("bg-[#F37021]", active);
+        btn.classList.toggle("text-white", active);
+        btn.classList.toggle("bg-white", !active);
+        btn.classList.toggle("text-[#4A3728]", !active);
+      });
+    }
+
+    function startGame(diff = currentDifficulty) {
+      currentDifficulty = DIFFICULTY_CONFIG[diff] ? diff : "easy";
+      updateDiffButtons();
+
+      const cfg = DIFFICULTY_CONFIG[currentDifficulty];
+      totalPairs = cfg.pairs;
+      matchedPairs = 0;
+      moves = 0;
+      flippedCards = [];
+      isLocked = false;
+
+      matchedEl.textContent = "0";
+      totalEl.textContent = String(totalPairs);
+      movesEl.textContent = "0";
+      winModal.classList.add("hidden");
+      winModal.classList.remove("flex");
+
+      const chosenIcons = shuffle(GRAPHIC_ICONS).slice(0, totalPairs);
+      const deck = shuffle([...chosenIcons, ...chosenIcons]);
+
+      gridEl.className = `game-grid ${cfg.gridClass}`;
+      gridEl.innerHTML = deck
+        .map(
+          (item, idx) => `
+          <button type="button" class="card-scene rounded-2xl focus:outline-none focus:ring-4 focus:ring-[#F37021]/40" data-id="${item.id}" data-idx="${idx}" aria-label="記憶翻牌卡片 ${idx + 1}">
+            <div class="card-inner">
+              <div class="card-face card-back">${CARD_BACK_ICON}</div>
+              <div class="card-face card-front">
+                ${item.svg}
+                <span class="match-badge">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                </span>
               </div>
-              <h3 class="font-serif-editorial text-xl text-[#1C1917] mb-2">${escapeHTML(g.title)}</h3>
-              <p class="text-xs text-[#6B5E54] leading-relaxed mb-4">${escapeHTML(g.config_json?.description || "")}</p>
             </div>
-            <button type="button" data-launch-idx="${i}" class="btn-hermes w-full py-2 text-xs font-mono-index">啟動訓練模組</button>
-          </div>
-        `;
-        })
+          </button>`
+        )
         .join("");
 
-      lobby.querySelectorAll("[data-launch-idx]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          selectedGame = data[Number(btn.dataset.launchIdx)];
-          launchSelected();
-        });
+      gridEl.querySelectorAll(".card-scene").forEach((card) => {
+        card.addEventListener("click", () => handleCardClick(card));
       });
 
-      document.querySelectorAll("[data-diff]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          activeDifficulty = btn.dataset.diff;
-          document.querySelectorAll("[data-diff]").forEach((b) => {
-            b.className = b === btn ? "btn-hermes px-3.5 py-1.5 text-xs" : "btn-editorial px-3.5 py-1.5 text-xs";
-          });
-          if (selectedGame) launchSelected();
-        });
+      requestAnimationFrame(() => {
+        notifyParentHeight();
+        setTimeout(notifyParentHeight, 120);
       });
-
-      if (data.length > 0) {
-        selectedGame = data[0];
-        launchSelected();
-      }
     }
 
-    async function launchSelected() {
-      const wrapper = document.getElementById("game-stage-wrapper");
-      const stageEl = document.getElementById("game-stage");
-      const fullscreenLink = document.getElementById("stage-fullscreen-link");
-      wrapper.classList.remove("hidden");
+    function handleCardClick(card) {
+      if (isLocked) return;
+      if (card.classList.contains("is-flipped") || card.classList.contains("is-matched")) return;
 
-      const dom = getCategoryById("games", selectedGame.cognitive_domain);
-      document.getElementById("stage-domain").textContent = `[${dom?.label || selectedGame.cognitive_domain}]`;
-      document.getElementById("stage-title").textContent = selectedGame.title;
-      document.getElementById("stage-instructions").textContent = selectedGame.config_json?.instructions || "";
+      sfx.flip();
+      card.classList.add("is-flipped");
+      flippedCards.push(card);
 
-      const rawPath = String(selectedGame.module_path_or_url || "").trim();
-      if (selectedGame.engine_type === "external" && isSafeLocalHtml(rawPath)) {
-        const sep = rawPath.includes("?") ? "&" : "?";
-        const gameUrl = `${rawPath}${sep}difficulty=${encodeURIComponent(activeDifficulty)}`;
-        fullscreenLink.href = gameUrl;
-        fullscreenLink.classList.remove("hidden");
-        stageEl.innerHTML = `
-          <iframe
-            src="${escapeHTML(gameUrl)}"
-            title="${escapeHTML(selectedGame.title)}"
-            class="w-full min-h-[780px] border border-[#E5DDD5] bg-[#FAF7F2] rounded-xl"
-            loading="lazy"
-          ></iframe>
-        `;
+      if (flippedCards.length < 2) return;
+
+      moves += 1;
+      movesEl.textContent = String(moves);
+      isLocked = true;
+
+      const [first, second] = flippedCards;
+      if (first.dataset.id === second.dataset.id) {
+        matchedPairs += 1;
+        matchedEl.textContent = String(matchedPairs);
+
+        setTimeout(() => {
+          sfx.match();
+          [first, second].forEach((c) => c.classList.add("is-matched", "just-matched"));
+          flippedCards = [];
+          isLocked = false;
+          if (matchedPairs === totalPairs) setTimeout(showWinModal, 420);
+        }, 260);
       } else {
-        fullscreenLink.classList.add("hidden");
-        await mountGamePlugin(selectedGame, stageEl, activeDifficulty);
+        setTimeout(() => {
+          first.classList.remove("is-flipped");
+          second.classList.remove("is-flipped");
+          flippedCards = [];
+          isLocked = false;
+        }, 900);
       }
-
-      wrapper.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
-    mountNavbar();
-    mountFooter();
-    init();
+    function showWinModal() {
+      sfx.win();
+      winMovesEl.textContent = String(moves);
+      btnNextLevel.style.display = currentDifficulty === "hard" ? "none" : "block";
+      winModal.classList.remove("hidden");
+      winModal.classList.add("flex");
+    }
+
+    function peekAllCards() {
+      if (isLocked) return;
+      const hiddenCards = Array.from(gridEl.querySelectorAll(".card-scene:not(.is-matched):not(.is-flipped)"));
+      if (!hiddenCards.length) return;
+      isLocked = true;
+      sfx.flip();
+      hiddenCards.forEach((c) => c.classList.add("is-flipped"));
+      setTimeout(() => {
+        hiddenCards.forEach((c) => c.classList.remove("is-flipped"));
+        isLocked = false;
+      }, 2000);
+    }
+
+    // 接收外層 games.html 的難度切換指令
+    window.addEventListener("message", (event) => {
+      const payload = event.data;
+      if (payload && payload.type === "COGNITIVE_SET_DIFFICULTY" && DIFFICULTY_CONFIG[payload.difficulty]) {
+        startGame(payload.difficulty);
+      }
+    });
+
+    document.querySelectorAll(".diff-btn").forEach((btn) => {
+      btn.addEventListener("click", () => startGame(btn.dataset.diff));
+    });
+    document.getElementById("btn-restart").addEventListener("click", () => startGame(currentDifficulty));
+    document.getElementById("btn-peek").addEventListener("click", peekAllCards);
+    document.getElementById("btn-play-again").addEventListener("click", () => startGame(currentDifficulty));
+    btnNextLevel.addEventListener("click", () => startGame(currentDifficulty === "easy" ? "medium" : "hard"));
+
+    const btnSound = document.getElementById("btn-sound");
+    btnSound.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      btnSound.textContent = soundEnabled ? "🔊 音效開" : "🔇 靜音";
+    });
+
+    const urlDiff = params.get("difficulty");
+    startGame(DIFFICULTY_CONFIG[urlDiff] ? urlDiff : "easy");
   </script>
 </body>
 </html>
