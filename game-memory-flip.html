@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>圖形翻牌記憶配對｜高齡友善認知訓練</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap" />
+  <style>
+    :root {
+      --bg-paper: #FAF7F2;
+      --bg-card: #FFFFFF;
+      --ink-dark: #1C1917;
+      --ink-brown: #4A3728;
+      --ink-muted: #6B5E54;
+      --accent-hermes: #F37021;
+      --hairline: #E5DDD5;
+    }
+
+    body {
+      background-color: var(--bg-paper);
+      color: var(--ink-dark);
+      font-family: "Noto Sans TC", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    .font-serif-editorial {
+      font-family: "Noto Serif TC", serif;
+    }
+
+    .font-mono-index {
+      font-family: "JetBrains Mono", monospace;
+    }
+
+    /* 3D 翻牌效果（相容 iOS / Safari 平板） */
+    .card-scene {
+      perspective: 1000px;
+      -webkit-perspective: 1000px;
+    }
+
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
+    }
+
+    .card-scene.is-flipped .card-inner {
+      transform: rotateY(180deg);
+      -webkit-transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 卡片背面：溫暖典藏菱格紋＋純幾何圖騰 */
+    .card-back {
+      background-color: #4A3728;
+      background-image: radial-gradient(rgba(250, 247, 242, 0.14) 2px, transparent 2px);
+      background-size: 18px 18px;
+      border: 4px solid #E5DDD5;
+      box-shadow: 0 6px 16px rgba(28, 25, 23, 0.12);
+    }
+
+    .card-scene:not(.is-flipped):hover .card-back {
+      border-color: #F37021;
+      transform: translateY(-2px);
+    }
+
+    /* 卡片正面：純白高對比大圖形 */
+    .card-front {
+      background-color: #FFFFFF;
+      border: 4px solid #D6CBC0;
+      transform: rotateY(180deg);
+      -webkit-transform: rotateY(180deg);
+      box-shadow: 0 8px 20px rgba(28, 25, 23, 0.08);
+    }
+
+    /* 配對成功狀態 */
+    .card-scene.is-matched .card-front {
+      border-color: #16A34A;
+      background-color: #F0FDF4;
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18);
+    }
+
+    @keyframes matchPop {
+      0% { transform: rotateY(180deg) scale(1); }
+      50% { transform: rotateY(180deg) scale(1.06); }
+      100% { transform: rotateY(180deg) scale(1); }
+    }
+
+    .card-scene.just-matched .card-inner {
+      animation: matchPop 0.42s ease;
+    }
+
+    /* 按鈕樣式 */
+    .btn-primary {
+      background-color: var(--accent-hermes);
+      color: #FFFFFF;
+      border: 2px solid var(--accent-hermes);
+      transition: all 0.2s ease;
+    }
+    .btn-primary:hover {
+      background-color: #D95E14;
+      border-color: #D95E14;
+    }
+
+    .btn-secondary {
+      background-color: #FFFFFF;
+      color: var(--ink-brown);
+      border: 2px solid #D6CBC0;
+      transition: all 0.2s ease;
+    }
+    .btn-secondary:hover {
+      border-color: var(--ink-brown);
+      background-color: #EFEAE2;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- 頂部工具列 -->
+  <header class="border-b border-[#E5DDD5] bg-white/90 backdrop-blur sticky top-0 z-20">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <a id="back-to-lobby" href="games.html" class="btn-secondary px-3.5 py-2 rounded-lg text-sm font-medium">
+          ← 返回大廳
+        </a>
+        <div>
+          <p class="font-mono-index text-xs text-[#F37021]">GAME 01 · VISUAL MEMORY</p>
+          <h1 class="font-serif-editorial text-xl sm:text-2xl text-[#1C1917] font-bold">圖形翻牌記憶配對</h1>
+        </div>
+      </div>
+
+      <!-- 難度與輔助控制 -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex rounded-lg overflow-hidden border-2 border-[#D6CBC0] bg-white" role="group" aria-label="難度選擇">
+          <button type="button" data-diff="easy" class="diff-btn px-3.5 py-2 text-sm font-semibold">初階 (6張)</button>
+          <button type="button" data-diff="medium" class="diff-btn px-3.5 py-2 text-sm font-semibold border-x border-[#E5DDD5]">中階 (12張)</button>
+          <button type="button" data-diff="hard" class="diff-btn px-3.5 py-2 text-sm font-semibold">進階 (16張)</button>
+        </div>
+
+        <button type="button" id="btn-sound" class="btn-secondary px-3 py-2 rounded-lg text-sm font-medium" aria-label="音效開關">
+          🔊 音效開
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 遊戲主舞台 -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex flex-col">
+    <!-- 狀態與溫和輔助列（無倒數計時） -->
+    <div class="bg-white border border-[#E5DDD5] rounded-2xl p-4 sm:p-5 mb-6 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+      <div class="flex flex-wrap items-center gap-5 sm:gap-8">
+        <div>
+          <span class="block text-xs text-[#6B5E54] font-mono-index">已配對組數</span>
+          <span class="text-2xl sm:text-3xl font-bold text-[#1C1917]">
+            <span id="stat-matched" class="text-[#16A34A]">0</span>
+            <span class="text-[#6B5E54] text-xl"> / <span id="stat-total">3</span></span>
+          </span>
+        </div>
+        <div class="h-9 w-px bg-[#E5DDD5]"></div>
+        <div>
+          <span class="block text-xs text-[#6B5E54] font-mono-index">翻牌次數</span>
+          <span id="stat-moves" class="text-2xl sm:text-3xl font-bold text-[#4A3728]">0</span>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button type="button" id="btn-peek" class="btn-secondary px-4 py-2.5 rounded-xl text-base font-semibold">
+          👀 偷看提示
+        </button>
+        <button type="button" id="btn-restart" class="btn-primary px-5 py-2.5 rounded-xl text-base font-semibold">
+          ↻ 重新開始
+        </button>
+      </div>
+    </div>
+
+    <!-- 翻牌網格區（大尺寸純圖形卡片） -->
+    <section class="flex-1 flex items-center justify-center">
+      <div id="card-grid" class="w-full grid gap-4 sm:gap-6"></div>
+    </section>
+  </main>
+
+  <!-- 過關鼓勵彈窗 -->
+  <div id="win-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+    <div class="bg-[#FAF7F2] border-4 border-[#F37021] rounded-3xl max-w-md w-full p-8 text-center shadow-2xl space-y-5">
+      <div class="w-24 h-24 mx-auto rounded-full bg-[#FFF4EC] border-2 border-[#F37021] flex items-center justify-center">
+        <!-- 獎盃純圖形 -->
+        <svg viewBox="0 0 100 100" class="w-16 h-16" aria-hidden="true">
+          <path d="M28 22 H72 V44 C72 58 62 68 50 68 C38 68 28 58 28 44 Z" fill="#F59E0B" stroke="#92400E" stroke-width="4"/>
+          <path d="M28 30 H16 C16 44 22 50 29 50" fill="none" stroke="#92400E" stroke-width="4" stroke-linecap="round"/>
+          <path d="M72 30 H84 C84 44 78 50 71 50" fill="none" stroke="#92400E" stroke-width="4" stroke-linecap="round"/>
+          <rect x="44" y="68" width="12" height="14" fill="#D97706" stroke="#92400E" stroke-width="3"/>
+          <rect x="32" y="80" width="36" height="8" rx="4" fill="#92400E"/>
+          <polygon points="50,30 53,39 62,39 55,44 57,53 50,48 43,53 45,44 38,39 47,39" fill="#FEF3C7"/>
+        </svg>
+      </div>
+      <h2 class="font-serif-editorial text-3xl font-bold text-[#1C1917]">太棒了！全部配對成功</h2>
+      <p class="text-lg text-[#4A3728]">
+        本次共翻牌 <strong id="win-moves" class="text-[#F37021] text-2xl">0</strong> 次，記憶力表現非常出色！
+      </p>
+      <div class="flex flex-col sm:flex-row gap-3 pt-2">
+        <button type="button" id="btn-play-again" class="btn-secondary flex-1 py-3.5 rounded-xl text-lg font-bold">
+          再玩一次
+        </button>
+        <button type="button" id="btn-next-level" class="btn-primary flex-1 py-3.5 rounded-xl text-lg font-bold">
+          挑戰下一難度
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 8 組大型高對比純圖形 SVG（完全無文字，形狀與顏色皆高度區隔）
+    // =========================================================================
+    const GRAPHIC_ICONS = [
+      {
+        id: "apple",
+        svg: `
+          <svg viewBox="0 0 120 120" class="w-4/5 h-4/5" aria-hidden="true">
+            <path d="M60 30 C60 18 68 12 76 12" fill="none" stroke="#78350F" stroke-width="6" stroke-linecap="round"/>
+            <path d="M62 28 C74 16 92 20 88 34 C76 38 66 34 62 28 Z" fill="#22C55E" stroke="#15803D" stroke-width="3"/>
+            <path d="M60 36 C42 26 18 38 20 66 C22 92 42 108 56 104 C59 103 61 103 64 104 C78 108 98 92 100 66 C102 38 78 26 60 36 Z" fill="#EF4444" stroke="#B91C1C" stroke-width="4"/>
+            <ellipse cx="40" cy="56" rx="7" ry="13" transform="rotate(-20 40 56)" fill="#FCA5A5" opacity="0.65"/>
+          </svg>`
+      },
+      {
+        id: "sunflower",
+        svg: `
+          <svg viewBox="0 0 120 120" class="w-4/5 h-4/5" aria-hidden="true">
+            <g fill="#FACC15" stroke="#CA8A04" stroke-width="3">
+              <ellipse cx="60" cy="20" rx="11" ry="18"/>
+              <ellipse cx="60" cy="100" rx="11" ry="18"/>
+              <ellipse cx="20" cy="60" rx="18" ry="11"/>
+              <ellipse cx="100" cy="60" rx="18" ry="11"/>
+              <ellipse cx="32" cy="32" rx="11" ry="18" transform="rotate(-45 32 32)"/>
+              <ellipse cx="88" cy="88" rx="11" ry="18" transform="rotate(-45 88 88)"/>
+              <ellipse cx="88" cy="32" rx="11" ry="18" transform="rotate(45 88 32)"/>
+              <ellipse cx="32" cy="88" rx="11" ry="18" transform="rotate(45 32 88)"/>
+            </g>
+            <circle cx="60" cy="60" r="24" fill="#78350F" stroke="#451A03" stroke-width="4"/>
+            <circle cx="52" cy="54" r="3" fill="#FDE047"/>
+            <circle cx="68" cy="54" r="3" fill="#FDE047"/>
+            <circle cx="60" cy="66" r="3" fill="#FDE047"/>
+            <circle cx="50" cy="66" r="2.5" fill="#FDE047"/>
+            <circle cx="70" cy="66" r="2.5" fill="#FDE047"/>
+          </svg>`
+      },
+      {
+        id: "teacup",
+        svg: `
+          <svg viewBox="0 0 120 120" class="w-4/5 h-4/5" aria-hidden="true">
+            <path d="M44 26 Q38 18 44 10" fill="none" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"/>
+            <path d="M60 24 Q54 16 60 8" fill="none" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"/>
+            <path d="M76 26 Q70 18 76 10" fill="none" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"/>
+            <path d="M84 48 H94 C104 48 104 72 92 72 H82" fill="none" stroke="#1D4ED8" stroke-width="8" stroke-linecap="round"/>
+            <path d="M24 42 H86 V66 C86 84 72 94 55 94 C38 94 24 84 24 66 Z" fill="#3B82F6" stroke="#1D4ED8" stroke-width="4"/>
+            <ellipse cx="55" cy="100" rx="40" ry="8" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="4"/>
+            <path d="M34 56 H76" stroke="#93C5FD" stroke-width="5" stroke-linecap="round"/>
+          </svg>`
+      },
+      {
+        id: "cat",
+        svg: `
+          <svg viewBox="0 0 120 120" class="w-4/5 h-4/5" aria-hidden="true">
+            <polygon points="24,52 28,16 54,36" fill="#FB923C" stroke="#C2410C" stroke-width="4" stroke-linejoin="round"/>
+            <polygon points="96,52 92,16 66,36" fill="#FB923C" stroke="#C2410C" stroke-width="4" stroke-linejoin="round"/>
+            <polygon points="31,46 33,26 48,37" fill="#FED7AA"/>
+            <polygon points="89,46 87,26 72,37" fill="#FED7AA"/>
+            <ellipse cx="60" cy="68" rx="40" ry="34" fill="#FB923C" stroke="#C2410C" stroke-width="4"/>
+            <circle cx="44" cy="64" r="6" fill="#1C1917"/>
+            <circle cx="76" cy="64" r="6" fill="#1C1917"/>
+            <circle cx="42" cy="62" r="2" fill="#FFFFFF"/>
+            <circle cx="74" cy="62" r="2" fill="#FFFFFF"/>
+            <polygon points="55,74 65,74 60,81" fill="#F43F5E"/>
+            <path d="M50 85 Q55 90 60 84 Q65 90 70 85" fill="none" stroke="#7C2D12" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="14" y1="70" x2="32" y2="73" stroke="#7C2D12" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="14" y1="80" x2="32" y2="79" stroke="#7C2D12" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="106" y1="70" x2="88" y2="73" stroke="#7C2D12" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="106" y1="80" x2="88" y2="79" stroke="#7C2D12" stroke-width="3.5" stroke-linecap="round"/>
+          </svg>`
+      },
+      {
+        id: "umbrella",
+        svg: `
+          <svg viewBox="0 0 120 120" class="w-4/5 h-4/5" aria-hidden="true">
+            <line x1="60" y1="14" x2="60" y2="94" stroke="#334155" stroke-width="6" stroke-linecap="round"/>
+            <path d="M60 94 C60 106 44 106 44 96" fill="none" stroke="#334155" stroke-width="6" stroke-linecap="round"/>
+            <path d="M16 62 C16 32 36 20 60 20 C84 20 104 32 104 62 C92 54 80 54 74 62 C68 54 52 54 46 62 C40 54 28 54 16 62 Z" fill="#EC4899" stroke="#BE185D" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M60 20 C48 32 46 48 46 62" fill="none" stroke="#FBCFE8" stroke-width="3.5"/>
+            <path d="M60 20 C72 32 74 48 74 62" fill="none" stroke="#FBCFE8" stroke-width="3.5"/>
+          </svg>`
+      },
+      {
+        id: "tree",
+        svg: `
+          <svg viewBox="0 0 120 120" class="w-4/5 h-4/5" aria-hidden="true">
+            <rect x="50" y="68" width="20" height="38" rx="4" fill="#92400E" stroke="#451A03" stroke-width="4"/>
+            <circle cx="60" cy="40" r="24" fill="#16A34A" stroke="#166534" stroke-width="4"/>
+            <circle cx="38" cy="58" r="22" fill="#22C55E" stroke="#166534" stroke-width="4"/>
+            <circle cx="82" cy="58" r="22" fill="#22C55E" stroke="#166534" stroke-width="4"/>
+            <circle cx="60" cy="56" r="22" fill="#22C55E"/>
+            <circle cx="48" cy="48" r="5" fill="#FDE047"/>
+            <circle cx="72" cy="44" r="5" fill="#FDE047"/>
+            <circle cx="64" cy="64" r="5" fill="#FDE047"/>
+          </svg>`
+      },
+      {
+        id: "grapes",
+        svg: `
+          <svg viewBox="0 0 120 120" class="w-4/5 h-4/5" aria-hidden="true">
+            <path d="M60 26 V12" stroke="#78350F" stroke-width="6" stroke-linecap="round"/>
+            <path d="M60 22 C76 12 92 18 86 30 C74 34 64 28 60 22 Z" fill="#22C55E" stroke="#15803D" stroke-width="3"/>
+            <g fill="#9333EA" stroke="#581C87" stroke-width="3.5">
+              <circle cx="42" cy="44" r="14"/>
+              <circle cx="60" cy="44" r="14"/>
+              <circle cx="78" cy="44" r="14"/>
+              <circle cx="51" cy="64" r="14"/>
+              <circle cx="69" cy="64" r="14"/>
+              <circle cx="60" cy="84" r="14"/>
+            </g>
+            <circle cx="38" cy="40" r="3.5" fill="#E9D5FF"/>
+            <circle cx="56" cy="40" r="3.5" fill="#E9D5FF"/>
+            <circle cx="74" cy="40" r="3.5" fill="#E9D5FF"/>
+            <circle cx="47" cy="60" r="3.5" fill="#E9D5FF"/>
+            <circle cx="65" cy="60" r="3.5" fill="#E9D5FF"/>
+            <circle cx="56" cy="80" r="3.5" fill="#E9D5FF"/>
+          </svg>`
+      },
+      {
+        id: "fish",
+        svg: `
+          <svg viewBox="0 0 120 120" class="w-4/5 h-4/5" aria-hidden="true">
+            <polygon points="82,60 108,34 108,86" fill="#0EA5E9" stroke="#0369A1" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M52 34 C60 18 76 20 74 38" fill="#38BDF8" stroke="#0369A1" stroke-width="4"/>
+            <ellipse cx="52" cy="60" rx="38" ry="26" fill="#06B6D4" stroke="#0E7490" stroke-width="4"/>
+            <path d="M48 36 Q56 60 48 84" fill="none" stroke="#CFFAFE" stroke-width="5"/>
+            <path d="M62 38 Q70 60 62 82" fill="none" stroke="#CFFAFE" stroke-width="5"/>
+            <circle cx="32" cy="54" r="6" fill="#FFFFFF" stroke="#0E7490" stroke-width="2"/>
+            <circle cx="30" cy="54" r="3" fill="#0F172A"/>
+            <path d="M18 68 Q26 73 34 68" fill="none" stroke="#0E7490" stroke-width="3.5" stroke-linecap="round"/>
+          </svg>`
+      }
+    ];
+
+    // 卡片背面純幾何花紋圖示（無文字）
+    const CARD_BACK_ICON = `
+      <svg viewBox="0 0 80 80" class="w-1/2 h-1/2 opacity-85" aria-hidden="true">
+        <circle cx="40" cy="40" r="28" fill="none" stroke="#F37021" stroke-width="3" stroke-dasharray="6 5"/>
+        <polygon points="40,18 47,33 62,40 47,47 40,62 33,47 18,40 33,33" fill="#FAF7F2" opacity="0.9"/>
+        <circle cx="40" cy="40" r="6" fill="#F37021"/>
+      </svg>`;
+
+    // =========================================================================
+    // 2. 難度配置
+    // =========================================================================
+    const DIFFICULTY_CONFIG = {
+      easy:   { pairs: 3, gridClass: "grid-cols-2 sm:grid-cols-3 max-w-3xl mx-auto" },
+      medium: { pairs: 6, gridClass: "grid-cols-3 sm:grid-cols-4 max-w-4xl mx-auto" },
+      hard:   { pairs: 8, gridClass: "grid-cols-4 max-w-4xl mx-auto" }
+    };
+
+    // =========================================================================
+    // 3. 溫和 Web Audio 音效（零外部音檔）
+    // =========================================================================
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function playTone(freq, duration = 0.14, type = "sine", delay = 0) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const start = audioCtx.currentTime + delay;
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.exponentialRampToValueAtTime(0.14, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(start);
+        osc.stop(start + duration + 0.02);
+      } catch {}
+    }
+
+    const sfx = {
+      flip: () => playTone(380, 0.09, "triangle"),
+      match: () => {
+        playTone(523.25, 0.16, "sine", 0);
+        playTone(659.25, 0.22, "sine", 0.1);
+      },
+      win: () => {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.28, "sine", i * 0.11));
+      }
+    };
+
+    // =========================================================================
+    // 4. 遊戲狀態與核心邏輯
+    // =========================================================================
+    const gridEl = document.getElementById("card-grid");
+    const matchedEl = document.getElementById("stat-matched");
+    const totalEl = document.getElementById("stat-total");
+    const movesEl = document.getElementById("stat-moves");
+    const winModal = document.getElementById("win-modal");
+    const winMovesEl = document.getElementById("win-moves");
+    const btnNextLevel = document.getElementById("btn-next-level");
+
+    let currentDifficulty = "easy";
+    let flippedCards = [];
+    let matchedPairs = 0;
+    let totalPairs = 3;
+    let moves = 0;
+    let isLocked = false;
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function updateDiffButtons() {
+      document.querySelectorAll(".diff-btn").forEach((btn) => {
+        const active = btn.dataset.diff === currentDifficulty;
+        btn.classList.toggle("bg-[#F37021]", active);
+        btn.classList.toggle("text-white", active);
+        btn.classList.toggle("bg-white", !active);
+        btn.classList.toggle("text-[#4A3728]", !active);
+      });
+    }
+
+    function startGame(diff = currentDifficulty) {
+      currentDifficulty = DIFFICULTY_CONFIG[diff] ? diff : "easy";
+      updateDiffButtons();
+
+      const cfg = DIFFICULTY_CONFIG[currentDifficulty];
+      totalPairs = cfg.pairs;
+      matchedPairs = 0;
+      moves = 0;
+      flippedCards = [];
+      isLocked = false;
+
+      matchedEl.textContent = "0";
+      totalEl.textContent = String(totalPairs);
+      movesEl.textContent = "0";
+      winModal.classList.add("hidden");
+      winModal.classList.remove("flex");
+
+      const chosenIcons = shuffle(GRAPHIC_ICONS).slice(0, totalPairs);
+      const deck = shuffle([...chosenIcons, ...chosenIcons]);
+
+      gridEl.className = `w-full grid gap-4 sm:gap-6 ${cfg.gridClass}`;
+      gridEl.innerHTML = deck
+        .map(
+          (item, idx) => `
+          <button
+            type="button"
+            class="card-scene aspect-square w-full focus:outline-none focus:ring-4 focus:ring-[#F37021]/40 rounded-2xl cursor-pointer"
+            data-id="${item.id}"
+            data-idx="${idx}"
+            aria-label="記憶翻牌卡片 ${idx + 1}"
+          >
+            <div class="card-inner">
+              <div class="card-face card-back">
+                ${CARD_BACK_ICON}
+              </div>
+              <div class="card-face card-front relative">
+                ${item.svg}
+                <span class="match-badge hidden absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-[#16A34A] text-white items-center justify-center shadow">
+                  <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                </span>
+              </div>
+            </div>
+          </button>
+        `
+        )
+        .join("");
+
+      gridEl.querySelectorAll(".card-scene").forEach((card) => {
+        card.addEventListener("click", () => handleCardClick(card));
+      });
+    }
+
+    function handleCardClick(card) {
+      if (isLocked) return;
+      if (card.classList.contains("is-flipped") || card.classList.contains("is-matched")) return;
+
+      sfx.flip();
+      card.classList.add("is-flipped");
+      flippedCards.push(card);
+
+      if (flippedCards.length < 2) return;
+
+      moves += 1;
+      movesEl.textContent = String(moves);
+      isLocked = true;
+
+      const [first, second] = flippedCards;
+      const isMatch = first.dataset.id === second.dataset.id;
+
+      if (isMatch) {
+        matchedPairs += 1;
+        matchedEl.textContent = String(matchedPairs);
+
+        setTimeout(() => {
+          sfx.match();
+          [first, second].forEach((c) => {
+            c.classList.add("is-matched", "just-matched");
+            const badge = c.querySelector(".match-badge");
+            if (badge) {
+              badge.classList.remove("hidden");
+              badge.classList.add("flex");
+            }
+          });
+          flippedCards = [];
+          isLocked = false;
+
+          if (matchedPairs === totalPairs) {
+            setTimeout(showWinModal, 450);
+          }
+        }, 280);
+      } else {
+        setTimeout(() => {
+          first.classList.remove("is-flipped");
+          second.classList.remove("is-flipped");
+          flippedCards = [];
+          isLocked = false;
+        }, 950);
+      }
+    }
+
+    function showWinModal() {
+      sfx.win();
+      winMovesEl.textContent = String(moves);
+      btnNextLevel.style.display = currentDifficulty === "hard" ? "none" : "block";
+      winModal.classList.remove("hidden");
+      winModal.classList.add("flex");
+    }
+
+    // 貼心「偷看提示」：將尚未配對的卡片翻開 2 秒再蓋回
+    function peekAllCards() {
+      if (isLocked) return;
+      const hiddenCards = Array.from(gridEl.querySelectorAll(".card-scene:not(.is-matched):not(.is-flipped)"));
+      if (!hiddenCards.length) return;
+
+      isLocked = true;
+      sfx.flip();
+      hiddenCards.forEach((c) => c.classList.add("is-flipped"));
+
+      setTimeout(() => {
+        hiddenCards.forEach((c) => c.classList.remove("is-flipped"));
+        isLocked = false;
+      }, 2000);
+    }
+
+    // =========================================================================
+    // 5. 事件綁定與初始化
+    // =========================================================================
+    document.querySelectorAll(".diff-btn").forEach((btn) => {
+      btn.addEventListener("click", () => startGame(btn.dataset.diff));
+    });
+
+    document.getElementById("btn-restart").addEventListener("click", () => startGame(currentDifficulty));
+    document.getElementById("btn-peek").addEventListener("click", peekAllCards);
+    document.getElementById("btn-play-again").addEventListener("click", () => startGame(currentDifficulty));
+    btnNextLevel.addEventListener("click", () => {
+      const next = currentDifficulty === "easy" ? "medium" : "hard";
+      startGame(next);
+    });
+
+    const btnSound = document.getElementById("btn-sound");
+    btnSound.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      btnSound.textContent = soundEnabled ? "🔊 音效開" : "🔇 靜音";
+    });
+
+    // 若嵌入在 iframe（例如 games.html 的舞台）中，自動隱藏返回大廳按鈕
+    if (window.self !== window.top) {
+      document.getElementById("back-to-lobby").style.display = "none";
+    }
+
+    // 支援網址參數 ?difficulty=easy | medium | hard
+    const urlDiff = new URLSearchParams(window.location.search).get("difficulty");
+    startGame(DIFFICULTY_CONFIG[urlDiff] ? urlDiff : "easy");
+  </script>
+</body>
+</html>
