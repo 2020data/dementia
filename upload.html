@@ -35,7 +35,7 @@
     <section class="hairline-box p-6 bg-white space-y-4">
       <div class="grid md:grid-cols-3 gap-4 items-end">
         <div class="md:col-span-2">
-          <label class="block font-mono-index text-xs text-[#6B5E54] mb-1.5">選擇目標資料表</label>
+          <label class="block font-mono-index text-xs text-[#6B5E54] mb-1.5">選擇瀏覽之資料表</label>
           <select id="target-table" class="w-full border border-[#E5DDD5] p-2.5 text-sm bg-[#FAF7F2] focus:outline-none focus:border-[#4A3728]">
             <option value="glossary_terms">01. 專有名詞（glossary_terms）</option>
             <option value="research_papers">02. 研究論文（research_papers）</option>
@@ -66,7 +66,7 @@
           </div>
         </div>
 
-        <p class="text-[11px] text-[#6B5E54]">提示：可直接使用列表右側的「大類別下拉選單」將文章快速移動至不同大類別，無需重新開啟編輯器。</p>
+        <p class="text-[11px] text-[#6B5E54]">提示：可直接使用右側「大類別下拉選單」快速重新分類，或點擊「換資料表」將該筆資料跨表搬移至其他資料表。</p>
 
         <div id="records-list-container" class="border border-[#E5DDD5] bg-[#FDFBF7] max-h-72 overflow-y-auto divide-y divide-[#E5DDD5]">
           <div class="p-4 text-xs text-[#6B5E54]">載入既有資料中...</div>
@@ -76,15 +76,33 @@
 
     <!-- 編輯器主體 -->
     <section id="editor-card" class="hairline-box p-6 md:p-8 bg-white">
-      <!-- 編輯狀態列（新增 vs 修改） -->
-      <div id="edit-status-banner" class="mb-6 p-3.5 bg-[#FAF7F2] saddle-stitch flex flex-wrap items-center justify-between gap-3">
+      <!-- 編輯狀態列（新增 vs 修改 vs 跨表搬移） -->
+      <div id="edit-status-banner" class="mb-5 p-3.5 bg-[#FAF7F2] saddle-stitch flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2.5 text-xs">
-          <span id="mode-badge" class="font-mono-index px-2 py-0.5 bg-[#1C1917] text-white">CREATE NEW</span>
+          <span id="mode-badge" class="font-mono-index px-2 py-0.5 bg-[#1C1917] text-white shrink-0">CREATE NEW</span>
           <span id="mode-desc" class="text-[#4A3728]">目前為新增模式，送出後將建立一筆新資料。</span>
         </div>
         <div id="edit-banner-actions" class="hidden items-center gap-2">
           <button type="button" id="btn-cancel-edit" class="btn-editorial px-3 py-1 text-xs">取消編輯（改為新增）</button>
           <button type="button" id="btn-delete-current" class="px-3 py-1 text-xs border border-red-700 text-red-700 hover:bg-red-700 hover:text-white transition-colors">刪除此筆資料</button>
+        </div>
+      </div>
+
+      <!-- 調整目標資料表控制列（支援跨資料表智慧欄位對應與搬移） -->
+      <div id="editor-table-switcher" class="mb-6 p-3.5 bg-[#FDFBF7] border border-[#E5DDD5] flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5 text-xs flex-1 min-w-[260px]">
+          <label for="editor-target-table" class="font-mono-index text-[#4A3728] font-semibold shrink-0">目標資料表（可調整）：</label>
+          <select id="editor-target-table" class="flex-1 max-w-sm border border-[#D6CBC0] bg-white px-2.5 py-1.5 text-xs text-[#1C1917] focus:outline-none focus:border-[#F37021]">
+            <option value="glossary_terms">01. 專有名詞（glossary_terms）</option>
+            <option value="research_papers">02. 研究論文（research_papers）</option>
+            <option value="knowledge_posts">03. 知識推廣文章（knowledge_posts）</option>
+            <option value="videos">04. 影音與短片（videos）</option>
+            <option value="games">05. 認知遊戲登錄（games）</option>
+            <option value="team_members">06. 團隊成員（team_members）</option>
+          </select>
+        </div>
+        <div id="table-migrate-hint" class="text-[11px] text-[#6B5E54]">
+          切換目標資料表時，將自動保留並對應標題、內文、標籤與圖片等相容欄位。
         </div>
       </div>
 
@@ -107,7 +125,7 @@
               </div>
             </div>
 
-            <!-- 工具抽屜 1：插入照片與描述照片（升級進度與狀態顯示） -->
+            <!-- 工具抽屜 1：插入照片與描述照片（含進度條與成敗判定） -->
             <div id="photo-tool-drawer" class="hidden saddle-stitch p-4 bg-[#FDFBF7] space-y-3">
               <div class="flex items-center justify-between">
                 <span class="font-mono-index text-xs text-[#F37021]">[INSERT PHOTO & CAPTION]</span>
@@ -124,7 +142,6 @@
                   </div>
                   <button type="button" id="btn-photo-imgbb" class="btn-hermes px-3.5 py-1.5 text-xs">2. 上傳至 ImgBB</button>
                 </div>
-                <!-- 上傳進度與結果回饋面板 -->
                 <div id="photo-upload-feedback" class="hidden"></div>
               </div>
 
@@ -235,6 +252,15 @@
     import { getSupabase, uploadImageToImgBB } from "./modules/supabase.module.js";
     import { renderMarkdown } from "./modules/parser.module.js";
     import { escapeHTML } from "./modules/sanitizer.module.js";
+
+    const TABLE_NAMES = {
+      glossary_terms: "專有名詞",
+      research_papers: "研究論文",
+      knowledge_posts: "知識推廣文章",
+      videos: "影音與短片",
+      games: "認知遊戲登錄",
+      team_members: "團隊成員"
+    };
 
     const TEMPLATES = {
       glossary_terms: { term_zh: "", term_en: "", acronym: "", category_id: "G1", subcategory: "", summary: "", detail_md: "", related_terms: [] },
@@ -362,6 +388,8 @@
     };
 
     const sel = document.getElementById("target-table");
+    const editorTableSel = document.getElementById("editor-target-table");
+    const tableMigrateHint = document.getElementById("table-migrate-hint");
     const jsonTextarea = document.getElementById("json-payload");
     const statusEl = document.getElementById("upload-status");
     const dynamicFieldsEl = document.getElementById("dynamic-fields");
@@ -383,7 +411,74 @@
 
     let activeMode = "form";
     let editingId = null;
+    let editingLabel = "";
+    let editingSourceTable = null; // 該筆既有資料原本所在的資料表
+    let currentEditorTable = sel.value; // 編輯器目前對應的目標資料表
     let cachedRecords = [];
+
+    // =========================================================================
+    // 跨資料表智慧欄位對應器（切換目標資料表時保留相容內容）
+    // =========================================================================
+    function mapDataBetweenTables(data, fromTable, toTable) {
+      if (fromTable === toTable) return structuredClone(data);
+      const fromSchema = SCHEMAS[fromTable];
+      const toSchema = SCHEMAS[toTable];
+      const mapped = structuredClone(TEMPLATES[toTable]);
+
+      const commonTitle = data.title || data.term_zh || data.name || "";
+      const commonMd = (fromSchema?.mdKey ? data[fromSchema.mdKey] : "") || data.summary || data.config_json?.description || "";
+      const commonSummary = data.summary || "";
+      const commonSubcat = data.subcategory || "";
+      const commonTags = Array.isArray(data.tags) ? data.tags
+        : Array.isArray(data.related_terms) ? data.related_terms
+        : Array.isArray(data.specialties) ? data.specialties : [];
+      const commonImage = data.cover_url || data.thumbnail_url || data.avatar_url || "";
+      const commonUrl = data.doi_url || data.video_url || data.profile_url || (data.module_path_or_url && data.module_path_or_url !== "https://" ? data.module_path_or_url : "");
+
+      // 填入目標資料表標題類欄位
+      if ("title" in mapped) mapped.title = commonTitle;
+      if ("term_zh" in mapped) mapped.term_zh = commonTitle;
+      if ("name" in mapped) mapped.name = commonTitle;
+
+      // 填入目標資料表 Markdown 內文欄位
+      if (toSchema?.mdKey && toSchema.mdKey in mapped) {
+        mapped[toSchema.mdKey] = commonMd;
+      }
+
+      // 摘要與子分類
+      if ("summary" in mapped && commonSummary) mapped.summary = commonSummary;
+      if ("subcategory" in mapped && commonSubcat) mapped.subcategory = commonSubcat;
+
+      // 標籤／相關詞條／專長陣列
+      if ("tags" in mapped) mapped.tags = [...commonTags];
+      if ("related_terms" in mapped) mapped.related_terms = [...commonTags];
+      if ("specialties" in mapped) mapped.specialties = [...commonTags];
+
+      // 圖片與外部連結
+      if ("cover_url" in mapped && commonImage) mapped.cover_url = commonImage;
+      if ("thumbnail_url" in mapped && commonImage) mapped.thumbnail_url = commonImage;
+      if ("avatar_url" in mapped && commonImage) mapped.avatar_url = commonImage;
+
+      if ("doi_url" in mapped && commonUrl) mapped.doi_url = commonUrl;
+      if ("video_url" in mapped && commonUrl) mapped.video_url = commonUrl;
+      if ("profile_url" in mapped && commonUrl) mapped.profile_url = commonUrl;
+      if ("module_path_or_url" in mapped && commonUrl) mapped.module_path_or_url = commonUrl;
+
+      // 遊戲專用設定
+      if (toTable === "games") {
+        mapped.config_json = {
+          description: commonSummary || commonMd.slice(0, 120),
+          instructions: ""
+        };
+      }
+
+      // 預設對應至新資料表的第一個有效大類別
+      if (toSchema?.categoryKey && toSchema.categoryOptions?.length) {
+        mapped[toSchema.categoryKey] = toSchema.categoryOptions[0].value;
+      }
+
+      return mapped;
+    }
 
     // =========================================================================
     // 共用圖片上傳引擎（含檔案檢查、模擬進度條、成功/失敗明確判定、縮圖預覽）
@@ -391,7 +486,6 @@
     async function runImageUploadWithUI({ file, feedbackEl, triggerBtn, onSuccess }) {
       feedbackEl.classList.remove("hidden");
 
-      // 1. 前置檢查
       if (!file) {
         renderUploadError(feedbackEl, "請先選擇一張圖片檔案。");
         return;
@@ -412,7 +506,6 @@
         triggerBtn.textContent = "上傳中...";
       }
 
-      // 2. 顯示進度條（動態推進至 90%）
       let progress = 12;
       feedbackEl.innerHTML = `
         <div class="p-2.5 bg-[#FAF7F2] border border-[#E5DDD5] space-y-1.5 text-xs">
@@ -441,7 +534,6 @@
         const url = await uploadImageToImgBB(file);
         clearInterval(timer);
 
-        // 3. 嚴格驗證回傳網址
         if (!url || typeof url !== "string" || !/^https?:\/\//i.test(url.trim())) {
           throw new Error("圖床未回傳有效的圖片網址，請檢查 ImgBB API 金鑰或網路狀態。");
         }
@@ -517,44 +609,64 @@
     }
 
     // 過濾不可寫入之系統欄位
-    function stripSystemFields(record) {
+    function stripSystemFields(record, table = currentEditorTable) {
       const clean = {};
-      const allowedKeys = Object.keys(TEMPLATES[sel.value]);
+      const allowedKeys = Object.keys(TEMPLATES[table]);
       allowedKeys.forEach((k) => {
         if (record[k] !== undefined) clean[k] = record[k];
       });
       return clean;
     }
 
-    // 更新新增／編輯狀態列 UI
-    function setEditingState(id = null, label = "") {
-      editingId = id;
-      if (id) {
+    // 更新新增／編輯／跨表搬移狀態列 UI
+    function refreshStatusBanner() {
+      const isMigrating = Boolean(editingId && editingSourceTable && currentEditorTable !== editingSourceTable);
+
+      if (isMigrating) {
+        const fromName = TABLE_NAMES[editingSourceTable] || editingSourceTable;
+        const toName = TABLE_NAMES[currentEditorTable] || currentEditorTable;
+        modeBadge.textContent = "MOVE TABLE";
+        modeBadge.className = "font-mono-index px-2 py-0.5 bg-indigo-700 text-white shrink-0";
+        modeDesc.textContent = `跨資料表搬移：「${editingLabel}」將由【${fromName}】移至【${toName}】（送出後會寫入新表並刪除原表舊資料）。`;
+        tableMigrateHint.innerHTML = `<span class="text-indigo-700 font-semibold">⚠ 跨表搬移待確認：請檢查下方新資料表的大類別與必填欄位後再儲存。</span>`;
+        editBannerActions.classList.remove("hidden");
+        editBannerActions.classList.add("flex");
+        submitBtn.textContent = `確認搬移至【${toName}】並儲存`;
+      } else if (editingId) {
         modeBadge.textContent = "EDITING RECORD";
-        modeBadge.className = "font-mono-index px-2 py-0.5 bg-[#F37021] text-white";
-        modeDesc.textContent = `正在修改「${label}」（ID: ${id.slice(0, 8)}...）`;
+        modeBadge.className = "font-mono-index px-2 py-0.5 bg-[#F37021] text-white shrink-0";
+        modeDesc.textContent = `正在修改「${editingLabel}」（ID: ${editingId.slice(0, 8)}...）`;
+        tableMigrateHint.textContent = "若需將此筆資料移至其他資料表，直接由左側下拉選單切換即可。";
         editBannerActions.classList.remove("hidden");
         editBannerActions.classList.add("flex");
         submitBtn.textContent = "儲存修改（UPDATE）";
       } else {
         modeBadge.textContent = "CREATE NEW";
-        modeBadge.className = "font-mono-index px-2 py-0.5 bg-[#1C1917] text-white";
-        modeDesc.textContent = "目前為新增模式，送出後將建立一筆新資料。";
+        modeBadge.className = "font-mono-index px-2 py-0.5 bg-[#1C1917] text-white shrink-0";
+        modeDesc.textContent = `目前為新增模式，送出後將建立一筆新資料至【${TABLE_NAMES[currentEditorTable] || currentEditorTable}】。`;
+        tableMigrateHint.textContent = "切換目標資料表時，將自動保留並對應標題、內文、標籤與圖片等相容欄位。";
         editBannerActions.classList.add("hidden");
         editBannerActions.classList.remove("flex");
-        submitBtn.textContent = "新增至 Supabase 資料庫";
+        submitBtn.textContent = `新增至【${TABLE_NAMES[currentEditorTable] || currentEditorTable}】`;
       }
       highlightActiveRow();
     }
 
+    function setEditingState(id = null, label = "", sourceTable = null) {
+      editingId = id;
+      editingLabel = label;
+      editingSourceTable = id ? (sourceTable || sel.value) : null;
+      refreshStatusBanner();
+    }
+
     function highlightActiveRow() {
       listContainer.querySelectorAll("[data-row-id]").forEach((row) => {
-        const isCurrent = editingId && row.dataset.rowId === editingId;
+        const isCurrent = editingId && editingSourceTable === sel.value && row.dataset.rowId === editingId;
         row.classList.toggle("bg-[#EFEAE2]", Boolean(isCurrent));
       });
     }
 
-    // ---------------- 讀取既有 Supabase 資料列表（支援大類別篩選 + 快速切換大類別） ----------------
+    // ---------------- 讀取既有 Supabase 資料列表 ----------------
     async function loadExistingRecords() {
       const sb = getSupabase();
       const table = sel.value;
@@ -601,7 +713,7 @@
             const meta = escapeHTML(schema.getMeta(row));
             const currentCat = row[catKey] ?? "";
             const catSelectHtml = catKey && catOpts.length
-              ? `<select data-quick-cat-id="${row.id}" title="快速變更所屬大類別" class="border border-[#E5DDD5] bg-white px-2 py-1 text-xs text-[#4A3728] max-w-[165px] focus:outline-none focus:border-[#F37021]">
+              ? `<select data-quick-cat-id="${row.id}" title="快速變更所屬大類別" class="border border-[#E5DDD5] bg-white px-2 py-1 text-xs text-[#4A3728] max-w-[155px] focus:outline-none focus:border-[#F37021]">
                   ${catOpts.map((o) => `<option value="${escapeHTML(o.value)}" ${String(currentCat) === String(o.value) ? "selected" : ""}>${escapeHTML(o.label)}</option>`).join("")}
                 </select>`
               : "";
@@ -612,8 +724,9 @@
                 <div class="text-sm text-[#1C1917] font-medium truncate">${label}</div>
                 <div class="font-mono-index text-[11px] text-[#6B5E54] truncate">${meta}</div>
               </div>
-              <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <div class="flex flex-wrap items-center gap-1.5 shrink-0">
                 ${catSelectHtml}
+                <button type="button" data-move-id="${row.id}" title="載入並調整目標資料表" class="px-2.5 py-1 text-xs border border-indigo-300 text-indigo-700 bg-white hover:bg-indigo-50 transition-colors">換資料表</button>
                 <button type="button" data-edit-id="${row.id}" class="btn-editorial px-3 py-1 text-xs">載入編輯</button>
                 <button type="button" data-del-id="${row.id}" class="px-2.5 py-1 text-xs border border-[#E5DDD5] text-red-700 hover:border-red-700 hover:bg-red-50 transition-colors">刪除</button>
               </div>
@@ -640,8 +753,7 @@
               rec[catKey] = nextCat;
               statusEl.textContent = `✓ 已成功將「${schema.getLabel(rec)}」移動至大類別 ${nextCat}！`;
 
-              // 若目前正在編輯這筆資料，同步更新表單內的大類別欄位
-              if (editingId === id) {
+              if (editingId === id && currentEditorTable === table) {
                 const formCatEl = dynamicFieldsEl.querySelector(`[data-field="${catKey}"]`);
                 if (formCatEl) formCatEl.value = nextCat;
               }
@@ -655,23 +767,36 @@
           });
         });
 
-        // 綁定列表「載入編輯」與「刪除」事件
+        // 綁定「載入編輯」與「換資料表」事件
+        const loadRecordIntoEditor = (id, focusTableSwitcher = false) => {
+          const rec = cachedRecords.find((r) => r.id === id);
+          if (!rec) return;
+          currentEditorTable = table;
+          editorTableSel.value = table;
+          const cleanData = stripSystemFields(rec, table);
+          renderFormForTable(table, cleanData);
+          setEditingState(rec.id, schema.getLabel(rec), table);
+          statusEl.textContent = focusTableSwitcher
+            ? "已載入資料，請於下方「目標資料表（可調整）」選擇要搬移的新資料表。"
+            : "已載入資料至編輯區。";
+          document.getElementById("editor-card").scrollIntoView({ behavior: "smooth", block: "start" });
+          if (focusTableSwitcher) {
+            setTimeout(() => editorTableSel.focus(), 350);
+          }
+        };
+
         listContainer.querySelectorAll("[data-edit-id]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const rec = cachedRecords.find((r) => r.id === btn.dataset.editId);
-            if (!rec) return;
-            const cleanData = stripSystemFields(rec);
-            renderFormForTable(table, cleanData);
-            setEditingState(rec.id, schema.getLabel(rec));
-            statusEl.textContent = `已載入資料至編輯區。`;
-            document.getElementById("editor-card").scrollIntoView({ behavior: "smooth", block: "start" });
-          });
+          btn.addEventListener("click", () => loadRecordIntoEditor(btn.dataset.editId, false));
+        });
+
+        listContainer.querySelectorAll("[data-move-id]").forEach((btn) => {
+          btn.addEventListener("click", () => loadRecordIntoEditor(btn.dataset.moveId, true));
         });
 
         listContainer.querySelectorAll("[data-del-id]").forEach((btn) => {
           btn.addEventListener("click", () => {
             const rec = cachedRecords.find((r) => r.id === btn.dataset.delId);
-            if (rec) deleteRecord(rec.id, schema.getLabel(rec));
+            if (rec) deleteRecord(rec.id, schema.getLabel(rec), table);
           });
         });
 
@@ -681,14 +806,14 @@
       }
     }
 
-    async function deleteRecord(id, label) {
+    async function deleteRecord(id, label, table = sel.value) {
       const sb = getSupabase();
       if (!sb) return alert("尚未設定 Supabase 連線。");
       if (!confirm(`確定要永久刪除「${label}」嗎？此動作無法復原。`)) return;
 
       try {
         statusEl.textContent = "刪除中...";
-        const { error } = await sb.from(sel.value).delete().eq("id", id);
+        const { error } = await sb.from(table).delete().eq("id", id);
         if (error) throw error;
 
         statusEl.textContent = `✓ 已成功刪除「${label}」。`;
@@ -701,9 +826,11 @@
       }
     }
 
-    function resetToCreateMode() {
+    function resetToCreateMode(targetTable = sel.value) {
+      currentEditorTable = targetTable;
+      editorTableSel.value = targetTable;
       setEditingState(null);
-      renderFormForTable(sel.value);
+      renderFormForTable(targetTable);
     }
 
     // ---------------- 表單渲染與雙向同步 ----------------
@@ -804,8 +931,7 @@
       jsonTextarea.value = JSON.stringify(data, null, 2);
     }
 
-    function collectFormPayload() {
-      const table = sel.value;
+    function collectFormPayload(table = currentEditorTable) {
       const schema = SCHEMAS[table];
       const payload = {};
 
@@ -835,6 +961,38 @@
       return payload;
     }
 
+    // ---------------- 編輯器「調整目標資料表」切換事件 ----------------
+    editorTableSel.addEventListener("change", () => {
+      const nextTable = editorTableSel.value;
+      if (nextTable === currentEditorTable) return;
+
+      let currentData;
+      try {
+        currentData = activeMode === "form"
+          ? collectFormPayload(currentEditorTable)
+          : JSON.parse(jsonTextarea.value || "{}");
+      } catch (err) {
+        alert(`目前內容格式有誤，請先修正後再切換目標資料表：${err.message}`);
+        editorTableSel.value = currentEditorTable;
+        return;
+      }
+
+      const mappedData = mapDataBetweenTables(currentData, currentEditorTable, nextTable);
+      currentEditorTable = nextTable;
+      renderFormForTable(nextTable, mappedData);
+
+      // 若為新增模式，同步更新上方瀏覽列表的資料表選擇
+      if (!editingId) {
+        sel.value = nextTable;
+        recordsSearchEl.value = "";
+        populateCategoryFilter();
+        loadExistingRecords();
+      }
+
+      refreshStatusBanner();
+      statusEl.textContent = `已將編輯區切換為目標資料表【${TABLE_NAMES[nextTable]}】，並自動對應相容欄位。`;
+    });
+
     // ---------------- 即時預覽與游標插入工具 ----------------
     function updatePreview() {
       const raw = mdInput.value.trim();
@@ -858,7 +1016,7 @@
       btn.addEventListener("click", () => insertAtCursor(mdInput, btn.dataset.mdSnippet));
     });
 
-    // ---------------- 插入照片與描述照片（升級進度與狀態顯示） ----------------
+    // ---------------- 插入照片與描述照片 ----------------
     const photoDrawer = document.getElementById("photo-tool-drawer");
     const photoFileInput = document.getElementById("photo-file-input");
     const photoFileNameEl = document.getElementById("photo-file-name");
@@ -896,7 +1054,7 @@
 
       insertAtCursor(mdInput, `\n\n![${caption}](${url})\n*${caption}*\n\n`);
 
-      if (sel.value === "knowledge_posts" && document.getElementById("photo-add-gallery").checked) {
+      if (currentEditorTable === "knowledge_posts" && document.getElementById("photo-add-gallery").checked) {
         const galleryField = dynamicFieldsEl.querySelector('[data-field="gallery_json"]');
         if (galleryField) {
           try {
@@ -983,7 +1141,7 @@
 
         if (nextMode === "json") {
           try {
-            jsonTextarea.value = JSON.stringify(collectFormPayload(), null, 2);
+            jsonTextarea.value = JSON.stringify(collectFormPayload(currentEditorTable), null, 2);
           } catch (err) {
             return alert(err.message);
           }
@@ -991,7 +1149,7 @@
           modeJsonPanel.classList.remove("hidden");
         } else {
           try {
-            renderFormForTable(sel.value, JSON.parse(jsonTextarea.value));
+            renderFormForTable(currentEditorTable, JSON.parse(jsonTextarea.value));
           } catch (err) {
             return alert(`JSON 格式錯誤，無法切回表單模式：${err.message}`);
           }
@@ -1010,7 +1168,7 @@
     sel.addEventListener("change", () => {
       recordsSearchEl.value = "";
       populateCategoryFilter();
-      resetToCreateMode();
+      resetToCreateMode(sel.value);
       loadExistingRecords();
     });
 
@@ -1024,24 +1182,23 @@
 
     document.getElementById("btn-refresh-list").addEventListener("click", loadExistingRecords);
     document.getElementById("btn-new-record").addEventListener("click", () => {
-      resetToCreateMode();
+      resetToCreateMode(sel.value);
       statusEl.textContent = "已切換為新增空白資料模式。";
     });
     document.getElementById("btn-cancel-edit").addEventListener("click", () => {
-      resetToCreateMode();
+      resetToCreateMode(sel.value);
       statusEl.textContent = "已取消編輯。";
     });
     document.getElementById("btn-delete-current").addEventListener("click", () => {
       if (!editingId) return;
-      const rec = cachedRecords.find((r) => r.id === editingId);
-      const label = rec ? SCHEMAS[sel.value].getLabel(rec) : editingId;
-      deleteRecord(editingId, label);
+      const srcTable = editingSourceTable || sel.value;
+      deleteRecord(editingId, editingLabel || editingId, srcTable);
     });
     document.getElementById("btn-reset-template").addEventListener("click", () => {
-      jsonTextarea.value = JSON.stringify(TEMPLATES[sel.value], null, 2);
+      jsonTextarea.value = JSON.stringify(TEMPLATES[currentEditorTable], null, 2);
     });
 
-    // 底部快速上傳 ImgBB（升級進度與狀態顯示）
+    // 底部快速上傳 ImgBB
     const quickFileInput = document.getElementById("imgbb-file");
     const quickFileNameEl = document.getElementById("quick-file-name");
     const quickFeedbackEl = document.getElementById("quick-upload-feedback");
@@ -1062,29 +1219,61 @@
       });
     });
 
-    // 送出表單（自動判斷 INSERT 或 UPDATE）
+    // 送出表單（自動判斷 INSERT、UPDATE 或跨資料表 MOVE）
     document.getElementById("dynamic-upload-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const sb = getSupabase();
       if (!sb) return (statusEl.textContent = "尚未設定 Supabase 連線，請先於 config/app.config.js 填入金鑰。");
 
       try {
-        const rawPayload = activeMode === "form" ? collectFormPayload() : JSON.parse(jsonTextarea.value);
-        const payload = stripSystemFields(rawPayload);
+        const rawPayload = activeMode === "form"
+          ? collectFormPayload(currentEditorTable)
+          : JSON.parse(jsonTextarea.value);
+        const payload = stripSystemFields(rawPayload, currentEditorTable);
 
-        if (editingId) {
-          statusEl.textContent = "正在更新資料（UPDATE）...";
-          const { error } = await sb.from(sel.value).update(payload).eq("id", editingId);
-          if (error) throw error;
-          statusEl.textContent = "✓ 已成功儲存修改！";
-        } else {
-          statusEl.textContent = "正在新增資料（INSERT）...";
-          const { error } = await sb.from(sel.value).insert(payload);
-          if (error) throw error;
-          statusEl.textContent = "✓ 已成功新增至 Supabase 資料庫！";
-          resetToCreateMode();
+        // 情況 1：跨資料表搬移（先 INSERT 新表，成功後再 DELETE 舊表）
+        if (editingId && editingSourceTable && currentEditorTable !== editingSourceTable) {
+          const fromName = TABLE_NAMES[editingSourceTable] || editingSourceTable;
+          const toName = TABLE_NAMES[currentEditorTable] || currentEditorTable;
+
+          if (!confirm(`確定要將「${editingLabel}」從【${fromName}】搬移至【${toName}】嗎？`)) return;
+
+          statusEl.textContent = `正在寫入新資料表【${toName}】...`;
+          const { error: insertErr } = await sb.from(currentEditorTable).insert(payload);
+          if (insertErr) throw insertErr;
+
+          statusEl.textContent = `新資料已建立，正在從原資料表【${fromName}】移除舊資料...`;
+          const { error: delErr } = await sb.from(editingSourceTable).delete().eq("id", editingId);
+          if (delErr) {
+            statusEl.textContent = `⚠ 已寫入【${toName}】，但刪除【${fromName}】舊資料失敗（${delErr.message}），請手動確認避免重複。`;
+            return;
+          }
+
+          statusEl.textContent = `✓ 已成功將「${editingLabel}」由【${fromName}】搬移至【${toName}】！`;
+          sel.value = currentEditorTable;
+          recordsSearchEl.value = "";
+          populateCategoryFilter();
+          resetToCreateMode(currentEditorTable);
+          await loadExistingRecords();
+          return;
         }
 
+        // 情況 2：同資料表更新（UPDATE）
+        if (editingId) {
+          statusEl.textContent = "正在更新資料（UPDATE）...";
+          const { error } = await sb.from(currentEditorTable).update(payload).eq("id", editingId);
+          if (error) throw error;
+          statusEl.textContent = "✓ 已成功儲存修改！";
+          await loadExistingRecords();
+          return;
+        }
+
+        // 情況 3：新增資料（INSERT）
+        statusEl.textContent = `正在新增資料至【${TABLE_NAMES[currentEditorTable]}】...`;
+        const { error } = await sb.from(currentEditorTable).insert(payload);
+        if (error) throw error;
+        statusEl.textContent = `✓ 已成功新增至【${TABLE_NAMES[currentEditorTable]}】！`;
+        resetToCreateMode(currentEditorTable);
         await loadExistingRecords();
       } catch (err) {
         statusEl.textContent = `✕ 操作失敗（請確認已登入管理員帳號）：${err.message}`;
@@ -1093,7 +1282,7 @@
 
     // 初始化
     populateCategoryFilter();
-    resetToCreateMode();
+    resetToCreateMode(sel.value);
     mountNavbar();
     mountFooter();
     loadExistingRecords();
