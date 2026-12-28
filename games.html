@@ -6,10 +6,51 @@
   <link rel="icon" href="data:," />
   <title>05. 認知訓練遊戲平台｜失智症知識典藏平台</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" />
   <link rel="stylesheet" href="styles/editorial.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
+    :root {
+      --bg-paper: #FAF7F2;
+      --ink-dark: #1C1917;
+      --ink-brown: #4A3728;
+      --ink-muted: #6B5E54;
+      --accent-hermes: #F37021;
+      --hairline: #E5DDD5;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background-color: var(--bg-paper);
+      color: var(--ink-dark);
+      font-family: "Noto Sans TC", sans-serif;
+    }
+
+    .font-serif-editorial { font-family: "Noto Serif TC", serif; }
+    .font-mono-index { font-family: "JetBrains Mono", monospace; }
+    .hairline-b { border-bottom: 1px solid var(--hairline); }
+    .hairline-box { border: 1px solid var(--hairline); background-color: #FFFFFF; }
+
+    .btn-hermes {
+      background-color: var(--accent-hermes);
+      color: #FFFFFF;
+      border: 1px solid var(--accent-hermes);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .btn-hermes:hover { background-color: #D95E14; border-color: #D95E14; }
+
+    .btn-editorial {
+      background-color: #FFFFFF;
+      color: var(--ink-brown);
+      border: 1px solid #D6CBC0;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .btn-editorial:hover { border-color: var(--ink-brown); background-color: #EFEAE2; }
+
     .game-stage-frame {
       display: block;
       width: 100%;
@@ -19,303 +60,1036 @@
       background-color: #FAF7F2;
       transition: height 0.2s ease;
     }
+
+    /* ===== 內建備援遊戲專用純 CSS（鎖定大圖形尺寸，絕不跑版） ===== */
+    .cg-grid {
+      display: grid;
+      width: 100%;
+      margin: 0 auto;
+      gap: 1rem;
+    }
+    .cg-grid.easy-flip { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 680px; }
+    .cg-grid.medium-flip { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 760px; }
+    .cg-grid.hard-flip { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 760px; gap: 0.9rem; }
+    .cg-grid.easy-search { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 620px; }
+    .cg-grid.medium-search { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 760px; }
+    .cg-grid.hard-search { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 760px; gap: 0.85rem; }
+
+    @media (min-width: 640px) {
+      .cg-grid.easy-flip { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+      .cg-grid.medium-flip, .cg-grid.medium-search { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.15rem; }
+      .cg-grid.hard-flip, .cg-grid.hard-search { gap: 1.05rem; }
+    }
+
+    .cg-card-scene {
+      display: block;
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+      perspective: 1000px;
+      -webkit-perspective: 1000px;
+    }
+    .cg-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
+    }
+    .cg-card-scene.is-flipped .cg-card-inner {
+      transform: rotateY(180deg);
+      -webkit-transform: rotateY(180deg);
+    }
+    .cg-card-face {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 1.15rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .cg-card-back {
+      background-color: #4A3728;
+      background-image: radial-gradient(rgba(250, 247, 242, 0.14) 2px, transparent 2px);
+      background-size: 18px 18px;
+      border: 4px solid #E5DDD5;
+      box-shadow: 0 6px 14px rgba(28, 25, 23, 0.12);
+    }
+    .cg-card-scene:not(.is-flipped):hover .cg-card-back { border-color: #F37021; }
+    .cg-card-front {
+      background-color: #FFFFFF;
+      border: 4px solid #D6CBC0;
+      transform: rotateY(180deg);
+      -webkit-transform: rotateY(180deg);
+      box-shadow: 0 6px 16px rgba(28, 25, 23, 0.08);
+    }
+    .cg-card-scene.is-matched .cg-card-front {
+      border-color: #16A34A;
+      background-color: #F0FDF4;
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18);
+    }
+
+    .cg-tile {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      padding: 0;
+      background-color: #FFFFFF;
+      border: 4px solid #D6CBC0;
+      border-radius: 1.15rem;
+      box-shadow: 0 6px 14px rgba(28, 25, 23, 0.08);
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+    }
+    .cg-tile:not(.is-found):hover { border-color: #F37021; transform: translateY(-2px); }
+    .cg-tile.is-found {
+      border-color: #16A34A;
+      background-color: #F0FDF4;
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.2);
+      cursor: default;
+    }
+
+    .cg-svg {
+      display: block;
+      width: 78%;
+      height: 78%;
+      max-width: 100%;
+      max-height: 100%;
+      pointer-events: none;
+    }
+    .cg-back-svg {
+      display: block;
+      width: 50%;
+      height: 50%;
+      opacity: 0.85;
+      pointer-events: none;
+    }
+    .cg-badge {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 30px;
+      height: 30px;
+      border-radius: 9999px;
+      background-color: #16A34A;
+      color: #FFFFFF;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .cg-card-scene.is-matched .cg-badge,
+    .cg-tile.is-found .cg-badge { display: flex; }
+
+    .cg-target-box {
+      width: 96px;
+      height: 96px;
+      flex-shrink: 0;
+      border-radius: 1rem;
+      background-color: #FFF8F3;
+      border: 4px solid #F37021;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    @keyframes cgWobble {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+    .cg-wobble { animation: cgWobble 0.34s ease; border-color: #D97706 !important; background-color: #FFFBEB !important; }
+
+    @keyframes cgHint {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(243, 112, 33, 0.65); border-color: #F37021; transform: scale(1); }
+      50% { box-shadow: 0 0 0 10px rgba(243, 112, 33, 0); border-color: #F37021; transform: scale(1.04); }
+    }
+    .cg-hint { animation: cgHint 0.9s ease-in-out 2; }
   </style>
 </head>
-<body>
-  <div id="site-navbar"></div>
-
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-10">
-    <div class="pb-5 mb-8 hairline-b">
-      <p class="font-mono-index text-xs text-[#F37021]">05. [COGNITIVE TRAINING REGISTRY]</p>
-      <h1 class="font-serif-editorial text-3xl text-[#1C1917] mt-1">高齡友善認知訓練遊戲平台</h1>
-      <p class="text-sm text-[#6B5E54] mt-2">模組化外掛登錄架構：大字體、高對比、無焦慮倒數計時，支援隨時新增內建或外部互動遊戲。</p>
-    </div>
-
-    <!-- 遊戲大廳清單 -->
-    <div id="games-lobby" class="grid md:grid-cols-2 lg:grid-cols-3 gap-5 mb-10"></div>
-
-    <!-- 遊戲遊玩舞台 -->
-    <section id="game-stage-wrapper" class="hidden">
-      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <div>
-          <span class="font-mono-index text-xs text-[#F37021]" id="stage-domain"></span>
-          <h2 class="font-serif-editorial text-2xl text-[#1C1917]" id="stage-title"></h2>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" data-diff="easy" class="btn-hermes px-3.5 py-1.5 text-xs">初階難度</button>
-          <button type="button" data-diff="medium" class="btn-editorial px-3.5 py-1.5 text-xs">中階難度</button>
-          <button type="button" data-diff="hard" class="btn-editorial px-3.5 py-1.5 text-xs">進階難度</button>
-          <a id="stage-fullscreen-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden btn-editorial px-3.5 py-1.5 text-xs font-mono-index">全螢幕開啟 ↗</a>
+<body class="min-h-screen flex flex-col">
+  <!-- 頂部導覽列（內建備援，成功載入 components/navbar.js 時會自動替換） -->
+  <div id="site-navbar">
+    <nav class="bg-white/95 border-b border-[#E5DDD5] sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <a href="index.html" class="font-serif-editorial text-lg font-bold text-[#1C1917] no-underline">
+          失智症知識典藏平台
+        </a>
+        <div class="flex items-center gap-2">
+          <a href="index.html" class="btn-editorial px-3 py-1.5 text-xs rounded no-underline">← 返回平台首頁</a>
+          <button type="button" id="nav-back-lobby" class="hidden btn-hermes px-3 py-1.5 text-xs rounded">← 返回遊戲大廳</button>
         </div>
       </div>
-      <p id="stage-instructions" class="text-sm text-[#6B5E54] mb-4"></p>
+    </nav>
+  </div>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10">
+    <!-- 頁面標題區 -->
+    <div class="pb-5 mb-8 hairline-b flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <p class="font-mono-index text-xs text-[#F37021]">05. [COGNITIVE TRAINING REGISTRY]</p>
+        <h1 class="font-serif-editorial text-3xl text-[#1C1917] mt-1">高齡友善認知訓練遊戲平台</h1>
+        <p class="text-sm text-[#6B5E54] mt-2">純大圖形、高對比、無焦慮倒數計時設計，適合長輩在平板或電腦輕鬆練習。</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="index.html" class="btn-editorial px-3.5 py-2 text-xs font-mono-index no-underline">← 返回首頁</a>
+      </div>
+    </div>
+
+    <!-- ===================== 檢視 1：遊戲大廳清單 ===================== -->
+    <section id="games-lobby-section">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="font-serif-editorial text-xl text-[#1C1917] font-semibold">請選擇一款認知訓練遊戲</h2>
+        <span id="lobby-count" class="font-mono-index text-xs text-[#6B5E54]"></span>
+      </div>
+      <div id="games-lobby" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    </section>
+
+    <!-- ===================== 檢視 2：遊戲遊玩舞台 ===================== -->
+    <section id="game-stage-wrapper" class="hidden space-y-4">
+      <!-- 舞台頂部控制列（顯眼的「返回遊戲大廳」＋難度切換＋獨立全螢幕開啟） -->
+      <div class="hairline-box p-4 sm:p-5 rounded-xl flex flex-wrap items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-3">
+          <button type="button" id="btn-back-to-lobby" class="btn-editorial px-4 py-2 text-sm font-semibold rounded-lg">
+            ← 返回遊戲大廳
+          </button>
+          <div>
+            <span class="font-mono-index text-xs text-[#F37021] block" id="stage-domain"></span>
+            <h2 class="font-serif-editorial text-xl sm:text-2xl text-[#1C1917] font-bold" id="stage-title"></h2>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" data-diff="easy" class="btn-hermes px-3.5 py-2 text-xs sm:text-sm rounded-lg">初階難度</button>
+          <button type="button" data-diff="medium" class="btn-editorial px-3.5 py-2 text-xs sm:text-sm rounded-lg">中階難度</button>
+          <button type="button" data-diff="hard" class="btn-editorial px-3.5 py-2 text-xs sm:text-sm rounded-lg">進階難度</button>
+          <a id="stage-fullscreen-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden btn-editorial px-3.5 py-2 text-xs font-mono-index rounded-lg no-underline">
+            獨立分頁開啟 ↗
+          </a>
+        </div>
+      </div>
+
+      <p id="stage-instructions" class="text-sm text-[#6B5E54]"></p>
       <div id="game-stage" class="w-full"></div>
     </section>
   </main>
 
   <div id="site-footer"></div>
 
-  <script type="module">
-    import { getCategoryById } from "./config/taxonomy.config.js";
-    import { mountNavbar } from "./components/navbar.js";
-    import { mountFooter } from "./components/footer.js";
-    import { fetchGames, mountGamePlugin } from "./modules/games.module.js";
-    import { escapeHTML } from "./modules/sanitizer.module.js";
+  <script>
+    (async function () {
+      // =========================================================================
+      // 1. 內建安全工具與高對比純圖形 SVG 素材（不依賴任何外部檔案即可獨立運作）
+      // =========================================================================
+      let escapeHTML = (str) =>
+        String(str ?? "").replace(/[&<>"']/g, (ch) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[ch]));
 
-    const BUILTIN_STANDALONE_GAMES = [
-      {
-        slug: "visual-memory-flip",
-        title: "圖形翻牌記憶配對",
-        cognitive_domain: "M-MEM",
-        difficulty: "初階 / 中階 / 進階",
-        engine_type: "external",
-        module_path_or_url: "game-memory-flip.html",
-        config_json: {
-          description: "純大圖形記憶配對訓練，無文字與倒數壓力，強化短期視覺記憶力。",
-          instructions: "點擊卡片翻開圖案，找出兩張完全相同的圖形即可配對成功。"
-        },
-        is_active: true
-      },
-      {
-        slug: "visual-target-search",
-        title: "圖形目標搜尋",
-        cognitive_domain: "M-ATT",
-        difficulty: "初階 / 中階 / 進階",
-        engine_type: "external",
-        module_path_or_url: "game-visual-search.html",
-        config_json: {
-          description: "純大圖形視覺搜尋訓練，從多張圖卡中找出與目標相同的圖案，強化專注力與視覺掃描能力。",
-          instructions: "觀察上方框內的目標圖形，點擊下方所有與目標完全相同的圖案即可過關。"
-        },
-        is_active: true
-      }
-    ];
+      const DEFAULT_DOMAINS = {
+        "M-MEM": { code: "M-MEM", label: "視覺記憶訓練" },
+        "M-ATT": { code: "M-ATT", label: "視覺專注搜尋" }
+      };
+      let getCategoryById = (_type, id) => DEFAULT_DOMAINS[id] || { code: id || "COG", label: id || "認知訓練" };
+      let fetchGamesFn = null;
+      let mountGamePluginFn = null;
 
-    function isSafeLocalHtml(path) {
-      return /^(?:\.?\/)?[a-zA-Z0-9/_-]+\.html(?:\?.*)?$/i.test(String(path || "").trim());
-    }
-
-    function isSafeHttpUrl(path) {
-      return /^https?:\/\/[^\s]+$/i.test(String(path || "").trim());
-    }
-
-    function buildUrlWithParams(rawPath, params) {
-      const [base, query = ""] = String(rawPath).trim().split("?");
-      const sp = new URLSearchParams(query);
-      Object.entries(params).forEach(([k, v]) => sp.set(k, v));
-      return `${base}?${sp.toString()}`;
-    }
-
-    let selectedGame = null;
-    let activeDifficulty = "easy";
-    let activeIframe = null;
-    let allGames = [];
-
-    // 接收子遊戲網頁回傳的實際高度，自動調整 iframe 大小（完全消除捲軸與裁切）
-    window.addEventListener("message", (event) => {
-      const payload = event.data;
-      if (!payload || payload.type !== "COGNITIVE_GAME_HEIGHT" || !activeIframe) return;
-      const nextHeight = Number(payload.height);
-      if (Number.isFinite(nextHeight) && nextHeight > 200) {
-        activeIframe.style.height = `${Math.min(1800, Math.max(540, Math.ceil(nextHeight) + 24))}px`;
-      }
-    });
-
-    function renderStageError(stageEl, title, detail, rawUrl = "") {
-      stageEl.innerHTML = `
-        <div class="hairline-box p-6 bg-white border-l-4 border-l-red-600 space-y-2.5">
-          <div class="font-mono-index text-xs text-red-700 font-semibold">[GAME LOAD ERROR] ${escapeHTML(title)}</div>
-          <p class="text-sm text-[#4A3728] leading-relaxed">${escapeHTML(detail)}</p>
-          ${rawUrl ? `<p class="font-mono-index text-xs text-[#6B5E54]">目標路徑：${escapeHTML(rawUrl)}</p>` : ""}
-          <div class="pt-1 flex flex-wrap gap-2">
-            <button type="button" id="btn-retry-stage" class="btn-hermes px-4 py-1.5 text-xs">重新載入</button>
-            ${
-              rawUrl && (isSafeLocalHtml(rawUrl) || isSafeHttpUrl(rawUrl))
-                ? `<a href="${escapeHTML(rawUrl)}" target="_blank" rel="noopener noreferrer" class="btn-editorial px-4 py-1.5 text-xs">直接於新分頁開啟檢查 ↗</a>`
-                : ""
-            }
-          </div>
-        </div>
-      `;
-      const retryBtn = stageEl.querySelector("#btn-retry-stage");
-      if (retryBtn) retryBtn.addEventListener("click", () => launchSelected(false));
-    }
-
-    async function checkLocalHtmlExists(path) {
-      if (window.location.protocol === "file:") return true;
-      const basePath = String(path).split("?")[0];
+      // 動態載入平台共用模組（若本機雙擊開啟或部分模組不存在，自動略過不報錯）
       try {
-        const res = await fetch(basePath, { method: "HEAD", cache: "no-store" });
-        if (res.status === 405) {
-          const getRes = await fetch(basePath, { method: "GET", cache: "no-store" });
-          return getRes.ok;
+        const [taxMod, navMod, footMod, gamesMod, sanMod] = await Promise.allSettled([
+          import("./config/taxonomy.config.js"),
+          import("./components/navbar.js"),
+          import("./components/footer.js"),
+          import("./modules/games.module.js"),
+          import("./modules/sanitizer.module.js")
+        ]);
+        if (sanMod.status === "fulfilled" && typeof sanMod.value.escapeHTML === "function") {
+          escapeHTML = sanMod.value.escapeHTML;
         }
-        return res.ok;
-      } catch {
-        return true;
-      }
-    }
-
-    function updateLobbyActiveCard() {
-      document.querySelectorAll("[data-game-card]").forEach((card) => {
-        const isCurrent = selectedGame && card.dataset.slug === selectedGame.slug;
-        card.classList.toggle("ring-2", Boolean(isCurrent));
-        card.classList.toggle("ring-[#F37021]", Boolean(isCurrent));
-      });
-    }
-
-    async function init() {
-      let dbGames = [];
-      try {
-        const res = await fetchGames();
-        if (Array.isArray(res?.data)) {
-          dbGames = res.data.filter((g) => {
-            if (g.is_active === false) return false;
-            const p = String(g.module_path_or_url || "").trim();
-            return p !== "" && p !== "https://" && p !== "http://";
-          });
+        if (taxMod.status === "fulfilled" && typeof taxMod.value.getCategoryById === "function") {
+          const origGetCat = taxMod.value.getCategoryById;
+          getCategoryById = (type, id) => origGetCat(type, id) || DEFAULT_DOMAINS[id] || { code: "COG", label: id || "認知訓練" };
+        }
+        if (navMod.status === "fulfilled" && typeof navMod.value.mountNavbar === "function") {
+          navMod.value.mountNavbar();
+        }
+        if (footMod.status === "fulfilled" && typeof footMod.value.mountFooter === "function") {
+          footMod.value.mountFooter();
+        }
+        if (gamesMod.status === "fulfilled") {
+          fetchGamesFn = gamesMod.value.fetchGames || null;
+          mountGamePluginFn = gamesMod.value.mountGamePlugin || null;
         }
       } catch (err) {
-        console.warn("無法讀取資料庫遊戲清單，改用內建遊戲清單：", err);
+        console.warn("平台共用模組載入略過，改以獨立模式運作：", err);
       }
 
-      const existingSlugs = new Set(dbGames.map((g) => g.slug));
-      allGames = [
-        ...dbGames,
-        ...BUILTIN_STANDALONE_GAMES.filter((g) => !existingSlugs.has(g.slug))
+      const GRAPHIC_ICONS = [
+        {
+          id: "apple",
+          svg: `<svg viewBox="0 0 120 120" class="cg-svg" aria-hidden="true">
+            <path d="M60 30 C60 18 68 12 76 12" fill="none" stroke="#78350F" stroke-width="6" stroke-linecap="round"/>
+            <path d="M62 28 C74 16 92 20 88 34 C76 38 66 34 62 28 Z" fill="#22C55E" stroke="#15803D" stroke-width="3"/>
+            <path d="M60 36 C42 26 18 38 20 66 C22 92 42 108 56 104 C59 103 61 103 64 104 C78 108 98 92 100 66 C102 38 78 26 60 36 Z" fill="#EF4444" stroke="#B91C1C" stroke-width="4"/>
+            <ellipse cx="40" cy="56" rx="7" ry="13" transform="rotate(-20 40 56)" fill="#FCA5A5" opacity="0.65"/>
+          </svg>`
+        },
+        {
+          id: "sunflower",
+          svg: `<svg viewBox="0 0 120 120" class="cg-svg" aria-hidden="true">
+            <g fill="#FACC15" stroke="#CA8A04" stroke-width="3">
+              <ellipse cx="60" cy="20" rx="11" ry="18"/><ellipse cx="60" cy="100" rx="11" ry="18"/>
+              <ellipse cx="20" cy="60" rx="18" ry="11"/><ellipse cx="100" cy="60" rx="18" ry="11"/>
+              <ellipse cx="32" cy="32" rx="11" ry="18" transform="rotate(-45 32 32)"/>
+              <ellipse cx="88" cy="88" rx="11" ry="18" transform="rotate(-45 88 88)"/>
+              <ellipse cx="88" cy="32" rx="11" ry="18" transform="rotate(45 88 32)"/>
+              <ellipse cx="32" cy="88" rx="11" ry="18" transform="rotate(45 32 88)"/>
+            </g>
+            <circle cx="60" cy="60" r="24" fill="#78350F" stroke="#451A03" stroke-width="4"/>
+            <circle cx="52" cy="54" r="3" fill="#FDE047"/><circle cx="68" cy="54" r="3" fill="#FDE047"/>
+            <circle cx="60" cy="66" r="3" fill="#FDE047"/>
+          </svg>`
+        },
+        {
+          id: "teacup",
+          svg: `<svg viewBox="0 0 120 120" class="cg-svg" aria-hidden="true">
+            <path d="M44 26 Q38 18 44 10" fill="none" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"/>
+            <path d="M60 24 Q54 16 60 8" fill="none" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"/>
+            <path d="M76 26 Q70 18 76 10" fill="none" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"/>
+            <path d="M84 48 H94 C104 48 104 72 92 72 H82" fill="none" stroke="#1D4ED8" stroke-width="8" stroke-linecap="round"/>
+            <path d="M24 42 H86 V66 C86 84 72 94 55 94 C38 94 24 84 24 66 Z" fill="#3B82F6" stroke="#1D4ED8" stroke-width="4"/>
+            <ellipse cx="55" cy="100" rx="40" ry="8" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="4"/>
+            <path d="M34 56 H76" stroke="#93C5FD" stroke-width="5" stroke-linecap="round"/>
+          </svg>`
+        },
+        {
+          id: "cat",
+          svg: `<svg viewBox="0 0 120 120" class="cg-svg" aria-hidden="true">
+            <polygon points="24,52 28,16 54,36" fill="#FB923C" stroke="#C2410C" stroke-width="4" stroke-linejoin="round"/>
+            <polygon points="96,52 92,16 66,36" fill="#FB923C" stroke="#C2410C" stroke-width="4" stroke-linejoin="round"/>
+            <polygon points="31,46 33,26 48,37" fill="#FED7AA"/><polygon points="89,46 87,26 72,37" fill="#FED7AA"/>
+            <ellipse cx="60" cy="68" rx="40" ry="34" fill="#FB923C" stroke="#C2410C" stroke-width="4"/>
+            <circle cx="44" cy="64" r="6" fill="#1C1917"/><circle cx="76" cy="64" r="6" fill="#1C1917"/>
+            <circle cx="42" cy="62" r="2" fill="#FFFFFF"/><circle cx="74" cy="62" r="2" fill="#FFFFFF"/>
+            <polygon points="55,74 65,74 60,81" fill="#F43F5E"/>
+            <path d="M50 85 Q55 90 60 84 Q65 90 70 85" fill="none" stroke="#7C2D12" stroke-width="3.5" stroke-linecap="round"/>
+          </svg>`
+        },
+        {
+          id: "umbrella",
+          svg: `<svg viewBox="0 0 120 120" class="cg-svg" aria-hidden="true">
+            <line x1="60" y1="14" x2="60" y2="94" stroke="#334155" stroke-width="6" stroke-linecap="round"/>
+            <path d="M60 94 C60 106 44 106 44 96" fill="none" stroke="#334155" stroke-width="6" stroke-linecap="round"/>
+            <path d="M16 62 C16 32 36 20 60 20 C84 20 104 32 104 62 C92 54 80 54 74 62 C68 54 52 54 46 62 C40 54 28 54 16 62 Z" fill="#EC4899" stroke="#BE185D" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M60 20 C48 32 46 48 46 62" fill="none" stroke="#FBCFE8" stroke-width="3.5"/>
+            <path d="M60 20 C72 32 74 48 74 62" fill="none" stroke="#FBCFE8" stroke-width="3.5"/>
+          </svg>`
+        },
+        {
+          id: "tree",
+          svg: `<svg viewBox="0 0 120 120" class="cg-svg" aria-hidden="true">
+            <rect x="50" y="68" width="20" height="38" rx="4" fill="#92400E" stroke="#451A03" stroke-width="4"/>
+            <circle cx="60" cy="40" r="24" fill="#16A34A" stroke="#166534" stroke-width="4"/>
+            <circle cx="38" cy="58" r="22" fill="#22C55E" stroke="#166534" stroke-width="4"/>
+            <circle cx="82" cy="58" r="22" fill="#22C55E" stroke="#166534" stroke-width="4"/>
+            <circle cx="60" cy="56" r="22" fill="#22C55E"/>
+            <circle cx="48" cy="48" r="5" fill="#FDE047"/><circle cx="72" cy="44" r="5" fill="#FDE047"/><circle cx="64" cy="64" r="5" fill="#FDE047"/>
+          </svg>`
+        },
+        {
+          id: "grapes",
+          svg: `<svg viewBox="0 0 120 120" class="cg-svg" aria-hidden="true">
+            <path d="M60 26 V12" stroke="#78350F" stroke-width="6" stroke-linecap="round"/>
+            <path d="M60 22 C76 12 92 18 86 30 C74 34 64 28 60 22 Z" fill="#22C55E" stroke="#15803D" stroke-width="3"/>
+            <g fill="#9333EA" stroke="#581C87" stroke-width="3.5">
+              <circle cx="42" cy="44" r="14"/><circle cx="60" cy="44" r="14"/><circle cx="78" cy="44" r="14"/>
+              <circle cx="51" cy="64" r="14"/><circle cx="69" cy="64" r="14"/><circle cx="60" cy="84" r="14"/>
+            </g>
+            <circle cx="38" cy="40" r="3.5" fill="#E9D5FF"/><circle cx="56" cy="40" r="3.5" fill="#E9D5FF"/><circle cx="74" cy="40" r="3.5" fill="#E9D5FF"/>
+          </svg>`
+        },
+        {
+          id: "fish",
+          svg: `<svg viewBox="0 0 120 120" class="cg-svg" aria-hidden="true">
+            <polygon points="82,60 108,34 108,86" fill="#0EA5E9" stroke="#0369A1" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M52 34 C60 18 76 20 74 38" fill="#38BDF8" stroke="#0369A1" stroke-width="4"/>
+            <ellipse cx="52" cy="60" rx="38" ry="26" fill="#06B6D4" stroke="#0E7490" stroke-width="4"/>
+            <path d="M48 36 Q56 60 48 84" fill="none" stroke="#CFFAFE" stroke-width="5"/>
+            <path d="M62 38 Q70 60 62 82" fill="none" stroke="#CFFAFE" stroke-width="5"/>
+            <circle cx="32" cy="54" r="6" fill="#FFFFFF" stroke="#0E7490" stroke-width="2"/>
+            <circle cx="30" cy="54" r="3" fill="#0F172A"/>
+          </svg>`
+        },
+        {
+          id: "house",
+          svg: `<svg viewBox="0 0 120 120" class="cg-svg" aria-hidden="true">
+            <rect x="26" y="54" width="68" height="48" rx="4" fill="#FEF3C7" stroke="#92400E" stroke-width="4"/>
+            <polygon points="16,58 60,18 104,58" fill="#DC2626" stroke="#7F1D1D" stroke-width="4" stroke-linejoin="round"/>
+            <rect x="49" y="70" width="22" height="32" rx="3" fill="#92400E" stroke="#451A03" stroke-width="3.5"/>
+            <circle cx="65" cy="86" r="2.8" fill="#FDE047"/>
+            <rect x="33" y="66" width="12" height="12" rx="2" fill="#38BDF8" stroke="#0369A1" stroke-width="2.5"/>
+            <rect x="75" y="66" width="12" height="12" rx="2" fill="#38BDF8" stroke="#0369A1" stroke-width="2.5"/>
+          </svg>`
+        },
+        {
+          id: "sailboat",
+          svg: `<svg viewBox="0 0 120 120" class="cg-svg" aria-hidden="true">
+            <line x1="58" y1="16" x2="58" y2="80" stroke="#78350F" stroke-width="5" stroke-linecap="round"/>
+            <polygon points="58,20 24,74 58,74" fill="#F97316" stroke="#C2410C" stroke-width="4" stroke-linejoin="round"/>
+            <polygon points="62,28 96,74 62,74" fill="#FACC15" stroke="#B45309" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M18 80 H102 L90 98 H30 Z" fill="#1D4ED8" stroke="#1E3A8A" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M14 104 Q32 98 50 104 T86 104 T108 104" fill="none" stroke="#38BDF8" stroke-width="5" stroke-linecap="round"/>
+          </svg>`
+        }
       ];
 
-      const lobby = document.getElementById("games-lobby");
+      const CARD_BACK_SVG = `<svg viewBox="0 0 80 80" class="cg-back-svg" aria-hidden="true">
+        <circle cx="40" cy="40" r="28" fill="none" stroke="#F37021" stroke-width="3" stroke-dasharray="6 5"/>
+        <polygon points="40,18 47,33 62,40 47,47 40,62 33,47 18,40 33,33" fill="#FAF7F2" opacity="0.9"/>
+        <circle cx="40" cy="40" r="6" fill="#F37021"/>
+      </svg>`;
 
-      lobby.innerHTML = allGames
-        .map((g, i) => {
-          const dom = getCategoryById("games", g.cognitive_domain);
-          return `
-          <div data-game-card data-slug="${escapeHTML(g.slug || String(i))}" class="hairline-box p-6 bg-white flex flex-col justify-between transition-shadow">
-            <div>
-              <div class="flex items-center justify-between font-mono-index text-xs mb-3">
-                <span class="text-[#F37021]">${escapeHTML(dom?.code || "COG")}</span>
-                <span class="px-2 py-0.5 bg-[#EFEAE2] text-[#4A3728]">${escapeHTML(dom?.label || g.cognitive_domain)}</span>
+      const CHECK_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+
+      // 兩款核心純圖形獨立網頁遊戲（並各自附帶內建備援渲染器）
+      const BUILTIN_STANDALONE_GAMES = [
+        {
+          slug: "visual-memory-flip",
+          title: "圖形翻牌記憶配對",
+          cognitive_domain: "M-MEM",
+          difficulty: "初階 / 中階 / 進階",
+          engine_type: "external",
+          module_path_or_url: "game-memory-flip.html",
+          previewIconIndex: 0,
+          verifyKeyword: "圖形翻牌記憶配對",
+          fallbackKey: "memory-flip",
+          config_json: {
+            description: "純大圖形記憶配對訓練，無文字與倒數壓力，強化短期視覺記憶力。",
+            instructions: "點擊卡片翻開圖案，找出兩張完全相同的圖形即可配對成功。"
+          },
+          is_active: true
+        },
+        {
+          slug: "visual-target-search",
+          title: "圖形目標搜尋",
+          cognitive_domain: "M-ATT",
+          difficulty: "初階 / 中階 / 進階",
+          engine_type: "external",
+          module_path_or_url: "game-visual-search.html",
+          previewIconIndex: 1,
+          verifyKeyword: "圖形目標搜尋",
+          fallbackKey: "visual-search",
+          config_json: {
+            description: "純大圖形視覺搜尋訓練，從多張圖卡中找出與目標相同的圖案，強化專注力與視覺掃描能力。",
+            instructions: "觀察上方框內的目標圖形，點擊下方所有與目標完全相同的圖案即可過關。"
+          },
+          is_active: true
+        }
+      ];
+
+      // =========================================================================
+      // 2. 共用音效與計時器管理（返回大廳時自動清除殘留計時器）
+      // =========================================================================
+      let soundEnabled = true;
+      let audioCtx = null;
+      let activeTimers = [];
+
+      function schedule(fn, ms) {
+        const id = setTimeout(() => {
+          activeTimers = activeTimers.filter((t) => t !== id);
+          fn();
+        }, ms);
+        activeTimers.push(id);
+        return id;
+      }
+
+      function clearAllTimers() {
+        activeTimers.forEach((id) => clearTimeout(id));
+        activeTimers = [];
+      }
+
+      function playTone(freq, duration = 0.14, type = "sine", delay = 0) {
+        if (!soundEnabled) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          const start = audioCtx.currentTime + delay;
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.001, start);
+          gain.gain.exponentialRampToValueAtTime(0.14, start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(start);
+          osc.stop(start + duration + 0.02);
+        } catch {}
+      }
+
+      const sfx = {
+        flip: () => playTone(380, 0.09, "triangle"),
+        good: () => { playTone(523.25, 0.15, "sine", 0); playTone(659.25, 0.22, "sine", 0.09); },
+        miss: () => playTone(260, 0.1, "triangle"),
+        win: () => { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.28, "sine", i * 0.11)); }
+      };
+
+      function shuffle(arr) {
+        const copy = [...arr];
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      // =========================================================================
+      // 3. 內建備援遊戲引擎（當獨立網頁未上傳或離線直開時自動無縫接手）
+      // =========================================================================
+      function mountInlineMemoryFlip(container, diff) {
+        clearAllTimers();
+        const cfgMap = {
+          easy: { pairs: 3, gridCls: "easy-flip" },
+          medium: { pairs: 6, gridCls: "medium-flip" },
+          hard: { pairs: 8, gridCls: "hard-flip" }
+        };
+        const cfg = cfgMap[diff] || cfgMap.easy;
+        const chosen = shuffle(GRAPHIC_ICONS).slice(0, cfg.pairs);
+        const deck = shuffle([...chosen, ...chosen]);
+
+        let flipped = [];
+        let matched = 0;
+        let moves = 0;
+        let locked = false;
+
+        container.innerHTML = `
+          <div class="bg-[#FAF7F2] border border-[#E5DDD5] rounded-2xl p-4 sm:p-6 space-y-5">
+            <div class="bg-white border border-[#E5DDD5] rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
+              <div class="flex items-center gap-6">
+                <div>
+                  <span class="block text-xs text-[#6B5E54] font-mono-index">已配對組數</span>
+                  <span class="text-2xl sm:text-3xl font-bold"><span id="in-matched" class="text-[#16A34A]">0</span> <span class="text-[#6B5E54] text-lg">/ ${cfg.pairs}</span></span>
+                </div>
+                <div class="h-8 w-px bg-[#E5DDD5]"></div>
+                <div>
+                  <span class="block text-xs text-[#6B5E54] font-mono-index">翻牌次數</span>
+                  <span id="in-moves" class="text-2xl sm:text-3xl font-bold text-[#4A3728]">0</span>
+                </div>
               </div>
-              <h3 class="font-serif-editorial text-xl text-[#1C1917] mb-2">${escapeHTML(g.title)}</h3>
-              <p class="text-xs text-[#6B5E54] leading-relaxed mb-4">${escapeHTML(g.config_json?.description || "")}</p>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" id="in-sound" class="btn-editorial px-3 py-2 rounded-xl text-sm font-semibold">${soundEnabled ? "🔊 音效開" : "🔇 靜音"}</button>
+                <button type="button" id="in-peek" class="btn-editorial px-4 py-2 rounded-xl text-sm font-semibold">👀 偷看提示</button>
+                <button type="button" id="in-restart" class="btn-hermes px-4 py-2 rounded-xl text-sm font-semibold">↻ 重新開始</button>
+              </div>
             </div>
-            <button type="button" data-launch-idx="${i}" class="btn-hermes w-full py-2 text-xs font-mono-index">啟動訓練模組</button>
+            <div id="in-win-box" class="hidden bg-[#F0FDF4] border-2 border-[#16A34A] rounded-2xl p-5 text-center space-y-3">
+              <div class="font-serif-editorial text-2xl font-bold text-[#15803D]">太棒了！全部配對成功</div>
+              <p class="text-sm text-[#4A3728]">本次共翻牌 <strong id="in-win-moves" class="text-[#F37021] text-lg">0</strong> 次！</p>
+              <div class="flex justify-center gap-2">
+                <button type="button" id="in-again" class="btn-hermes px-5 py-2 rounded-xl text-sm font-bold">再玩一次</button>
+                <button type="button" id="in-back" class="btn-editorial px-5 py-2 rounded-xl text-sm font-bold">← 返回遊戲大廳</button>
+              </div>
+            </div>
+            <div id="in-grid" class="cg-grid ${cfg.gridCls}">
+              ${deck.map((item, idx) => `
+                <button type="button" class="cg-card-scene rounded-2xl" data-id="${item.id}" aria-label="翻牌卡片 ${idx + 1}">
+                  <div class="cg-card-inner">
+                    <div class="cg-card-face cg-card-back">${CARD_BACK_SVG}</div>
+                    <div class="cg-card-face cg-card-front">${item.svg}<span class="cg-badge">${CHECK_SVG}</span></div>
+                  </div>
+                </button>`).join("")}
+            </div>
           </div>
         `;
-        })
-        .join("");
 
-      lobby.querySelectorAll("[data-launch-idx]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          selectedGame = allGames[Number(btn.dataset.launchIdx)];
-          launchSelected(true);
+        const gridEl = container.querySelector("#in-grid");
+        const matchedEl = container.querySelector("#in-matched");
+        const movesEl = container.querySelector("#in-moves");
+
+        gridEl.querySelectorAll(".cg-card-scene").forEach((card) => {
+          card.addEventListener("click", () => {
+            if (locked || card.classList.contains("is-flipped") || card.classList.contains("is-matched")) return;
+            sfx.flip();
+            card.classList.add("is-flipped");
+            flipped.push(card);
+            if (flipped.length < 2) return;
+
+            moves += 1;
+            movesEl.textContent = String(moves);
+            locked = true;
+            const [a, b] = flipped;
+            if (a.dataset.id === b.dataset.id) {
+              matched += 1;
+              matchedEl.textContent = String(matched);
+              schedule(() => {
+                sfx.good();
+                a.classList.add("is-matched");
+                b.classList.add("is-matched");
+                flipped = [];
+                locked = false;
+                if (matched === cfg.pairs) {
+                  sfx.win();
+                  container.querySelector("#in-win-moves").textContent = String(moves);
+                  container.querySelector("#in-win-box").classList.remove("hidden");
+                }
+              }, 250);
+            } else {
+              schedule(() => {
+                a.classList.remove("is-flipped");
+                b.classList.remove("is-flipped");
+                flipped = [];
+                locked = false;
+              }, 880);
+            }
+          });
         });
+
+        container.querySelector("#in-peek").addEventListener("click", () => {
+          if (locked) return;
+          const rest = Array.from(gridEl.querySelectorAll(".cg-card-scene:not(.is-matched):not(.is-flipped)"));
+          if (!rest.length) return;
+          locked = true;
+          sfx.flip();
+          rest.forEach((c) => c.classList.add("is-flipped"));
+          schedule(() => {
+            rest.forEach((c) => c.classList.remove("is-flipped"));
+            locked = false;
+          }, 2000);
+        });
+        container.querySelector("#in-restart").addEventListener("click", () => mountInlineMemoryFlip(container, diff));
+        container.querySelector("#in-again").addEventListener("click", () => mountInlineMemoryFlip(container, diff));
+        container.querySelector("#in-back").addEventListener("click", showLobby);
+        const sndBtn = container.querySelector("#in-sound");
+        sndBtn.addEventListener("click", () => {
+          soundEnabled = !soundEnabled;
+          sndBtn.textContent = soundEnabled ? "🔊 音效開" : "🔇 靜音";
+        });
+      }
+
+      function mountInlineVisualSearch(container, diff) {
+        clearAllTimers();
+        const TOTAL_ROUNDS = 5;
+        const cfgMap = {
+          easy: { total: 9, targets: 2, gridCls: "easy-search" },
+          medium: { total: 12, targets: 3, gridCls: "medium-search" },
+          hard: { total: 16, targets: 4, gridCls: "hard-search" }
+        };
+        const cfg = cfgMap[diff] || cfgMap.easy;
+        const queue = shuffle(GRAPHIC_ICONS).slice(0, TOTAL_ROUNDS);
+        let round = 1;
+        let totalFound = 0;
+
+        function renderRound() {
+          const targetIcon = queue[round - 1];
+          let foundInRound = 0;
+          let transitioning = false;
+          const others = GRAPHIC_ICONS.filter((g) => g.id !== targetIcon.id);
+          const tiles = Array.from({ length: cfg.targets }, () => targetIcon);
+          while (tiles.length < cfg.total) {
+            tiles.push(others[Math.floor(Math.random() * others.length)]);
+          }
+          const shuffled = shuffle(tiles);
+
+          container.innerHTML = `
+            <div class="bg-[#FAF7F2] border border-[#E5DDD5] rounded-2xl p-4 sm:p-6 space-y-5">
+              <div class="bg-white border-2 border-[#F37021]/40 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-4">
+                  <div class="cg-target-box">${targetIcon.svg}</div>
+                  <div class="space-y-1.5">
+                    <div class="font-mono-index text-xs text-[#F37021] font-semibold">第 ${round} / ${TOTAL_ROUNDS} 關</div>
+                    <div id="in-dots" class="flex items-center gap-2"></div>
+                    <div class="text-sm font-bold text-[#4A3728]">已找到 <span id="in-found" class="text-[#16A34A] text-xl">0</span> / ${cfg.targets}</div>
+                  </div>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" id="in-sound" class="btn-editorial px-3 py-2 rounded-xl text-sm font-semibold">${soundEnabled ? "🔊 音效開" : "🔇 靜音"}</button>
+                  <button type="button" id="in-hint" class="btn-editorial px-4 py-2 rounded-xl text-sm font-semibold">💡 提示位置</button>
+                  <button type="button" id="in-restart" class="btn-hermes px-4 py-2 rounded-xl text-sm font-semibold">↻ 重新開始</button>
+                </div>
+              </div>
+              <div id="in-banner" class="hidden py-2 px-4 rounded-xl bg-[#F0FDF4] border-2 border-[#16A34A] text-[#15803D] text-center font-bold">
+                ✓ 全部找到了！準備進入下一關…
+              </div>
+              <div id="in-win-box" class="hidden bg-[#F0FDF4] border-2 border-[#16A34A] rounded-2xl p-5 text-center space-y-3">
+                <div class="font-serif-editorial text-2xl font-bold text-[#15803D]">好眼力！5 關全部完成</div>
+                <p class="text-sm text-[#4A3728]">共找出 <strong id="in-win-total" class="text-[#F37021] text-lg">0</strong> 個目標圖形！</p>
+                <div class="flex justify-center gap-2">
+                  <button type="button" id="in-again" class="btn-hermes px-5 py-2 rounded-xl text-sm font-bold">再玩一次</button>
+                  <button type="button" id="in-back" class="btn-editorial px-5 py-2 rounded-xl text-sm font-bold">← 返回遊戲大廳</button>
+                </div>
+              </div>
+              <div id="in-grid" class="cg-grid ${cfg.gridCls}">
+                ${shuffled.map((item, idx) => `
+                  <button type="button" class="cg-tile" data-id="${item.id}" aria-label="圖形選項 ${idx + 1}">
+                    ${item.svg}<span class="cg-badge">${CHECK_SVG}</span>
+                  </button>`).join("")}
+              </div>
+            </div>
+          `;
+
+          const dotsEl = container.querySelector("#in-dots");
+          const renderDots = (n) => {
+            dotsEl.innerHTML = Array.from({ length: cfg.targets }).map((_, i) => `
+              <span class="w-6 h-6 rounded-full border-2 flex items-center justify-center ${i < n ? "bg-[#16A34A] border-[#15803D] text-white" : "bg-[#FAF7F2] border-[#D6CBC0] text-transparent"}">
+                ${CHECK_SVG}
+              </span>`).join("");
+          };
+          renderDots(0);
+
+          const gridEl = container.querySelector("#in-grid");
+          gridEl.querySelectorAll(".cg-tile").forEach((tile) => {
+            tile.addEventListener("click", () => {
+              if (transitioning || tile.classList.contains("is-found")) return;
+              if (tile.dataset.id === targetIcon.id) {
+                tile.classList.remove("cg-hint");
+                tile.classList.add("is-found");
+                foundInRound += 1;
+                totalFound += 1;
+                container.querySelector("#in-found").textContent = String(foundInRound);
+                renderDots(foundInRound);
+                if (foundInRound === cfg.targets) {
+                  transitioning = true;
+                  if (round < TOTAL_ROUNDS) {
+                    sfx.good();
+                    container.querySelector("#in-banner").classList.remove("hidden");
+                    schedule(() => { round += 1; renderRound(); }, 1050);
+                  } else {
+                    sfx.win();
+                    container.querySelector("#in-win-total").textContent = String(totalFound);
+                    container.querySelector("#in-win-box").classList.remove("hidden");
+                  }
+                } else {
+                  sfx.good();
+                }
+              } else {
+                sfx.miss();
+                tile.classList.remove("cg-wobble");
+                void tile.offsetWidth;
+                tile.classList.add("cg-wobble");
+                schedule(() => tile.classList.remove("cg-wobble"), 360);
+              }
+            });
+          });
+
+          container.querySelector("#in-hint").addEventListener("click", () => {
+            if (transitioning) return;
+            const unfound = gridEl.querySelector(`.cg-tile[data-id="${targetIcon.id}"]:not(.is-found)`);
+            if (!unfound) return;
+            unfound.classList.remove("cg-hint");
+            void unfound.offsetWidth;
+            unfound.classList.add("cg-hint");
+          });
+          container.querySelector("#in-restart").addEventListener("click", () => mountInlineVisualSearch(container, diff));
+          container.querySelector("#in-again").addEventListener("click", () => mountInlineVisualSearch(container, diff));
+          container.querySelector("#in-back").addEventListener("click", showLobby);
+          const sndBtn = container.querySelector("#in-sound");
+          sndBtn.addEventListener("click", () => {
+            soundEnabled = !soundEnabled;
+            sndBtn.textContent = soundEnabled ? "🔊 音效開" : "🔇 靜音";
+          });
+        }
+
+        renderRound();
+      }
+
+      // =========================================================================
+      // 4. 大廳與舞台切換核心邏輯
+      // =========================================================================
+      const lobbySection = document.getElementById("games-lobby-section");
+      const lobbyEl = document.getElementById("games-lobby");
+      const lobbyCountEl = document.getElementById("lobby-count");
+      const stageWrapper = document.getElementById("game-stage-wrapper");
+      const stageEl = document.getElementById("game-stage");
+      const fullscreenLink = document.getElementById("stage-fullscreen-link");
+      const navBackLobbyBtn = document.getElementById("nav-back-lobby");
+
+      let allGames = [];
+      let selectedGame = null;
+      let activeDifficulty = "easy";
+      let activeIframe = null;
+      let isUsingIframe = false;
+
+      function isSafeLocalHtml(path) {
+        return /^(?:\.?\/)?[a-zA-Z0-9/_-]+\.html(?:\?.*)?$/i.test(String(path || "").trim());
+      }
+
+      function isSafeHttpUrl(path) {
+        return /^https?:\/\/[^\s]+$/i.test(String(path || "").trim());
+      }
+
+      function buildUrlWithParams(rawPath, params) {
+        const [base, query = ""] = String(rawPath).trim().split("?");
+        const sp = new URLSearchParams(query);
+        Object.entries(params).forEach(([k, v]) => sp.set(k, v));
+        return `${base}?${sp.toString()}`;
+      }
+
+      // 嚴格檢查同目錄獨立遊戲檔是否真實存在（防止 404 或 SPA 首頁被誤載入）
+      async function verifyLocalGameFile(path, expectedKeyword = "") {
+        if (window.location.protocol === "file:") return false;
+        const basePath = String(path).split("?")[0];
+        try {
+          const res = await fetch(basePath, { method: "GET", cache: "no-store" });
+          if (!res.ok) return false;
+          const text = await res.text();
+          if (expectedKeyword && !text.includes(expectedKeyword)) return false;
+          return /<html/i.test(text);
+        } catch {
+          return false;
+        }
+      }
+
+      window.addEventListener("message", (event) => {
+        const payload = event.data;
+        if (!payload || payload.type !== "COGNITIVE_GAME_HEIGHT" || !activeIframe) return;
+        const nextHeight = Number(payload.height);
+        if (Number.isFinite(nextHeight) && nextHeight > 200) {
+          activeIframe.style.height = `${Math.min(1800, Math.max(540, Math.ceil(nextHeight) + 24))}px`;
+        }
       });
+
+      function showLobby() {
+        clearAllTimers();
+        activeIframe = null;
+        isUsingIframe = false;
+        stageEl.innerHTML = "";
+        stageWrapper.classList.add("hidden");
+        lobbySection.classList.remove("hidden");
+        if (navBackLobbyBtn) navBackLobbyBtn.classList.add("hidden");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function updateDiffButtonsUI() {
+        document.querySelectorAll("[data-diff]").forEach((btn) => {
+          const isActive = btn.dataset.diff === activeDifficulty;
+          btn.className = isActive
+            ? "btn-hermes px-3.5 py-2 text-xs sm:text-sm rounded-lg"
+            : "btn-editorial px-3.5 py-2 text-xs sm:text-sm rounded-lg";
+        });
+      }
+
+      function findFallbackKey(game) {
+        if (game.fallbackKey) return game.fallbackKey;
+        const p = String(game.module_path_or_url || "");
+        if (game.slug === "visual-memory-flip" || p.includes("game-memory-flip")) return "memory-flip";
+        if (game.slug === "visual-target-search" || p.includes("game-visual-search")) return "visual-search";
+        return null;
+      }
+
+      async function launchSelected() {
+        if (!selectedGame) return;
+        clearAllTimers();
+        activeIframe = null;
+        isUsingIframe = false;
+
+        lobbySection.classList.add("hidden");
+        stageWrapper.classList.remove("hidden");
+        if (navBackLobbyBtn) navBackLobbyBtn.classList.remove("hidden");
+        updateDiffButtonsUI();
+
+        const dom = getCategoryById("games", selectedGame.cognitive_domain);
+        document.getElementById("stage-domain").textContent = `[${dom?.label || selectedGame.cognitive_domain}]`;
+        document.getElementById("stage-title").textContent = selectedGame.title || "認知訓練遊戲";
+        document.getElementById("stage-instructions").textContent = selectedGame.config_json?.instructions || "";
+
+        const rawPath = String(selectedGame.module_path_or_url || "").trim();
+        const fallbackKey = findFallbackKey(selectedGame);
+        const isLocal = isSafeLocalHtml(rawPath);
+        const isHttp = isSafeHttpUrl(rawPath);
+
+        // 1. 若為獨立 .html 檔：先檢查檔案是否真實存在，存在就用 iframe，否則無縫改用內建同款大圖形引擎
+        if (selectedGame.engine_type === "external" && isLocal) {
+          stageEl.innerHTML = `<div class="hairline-box p-8 text-center text-sm text-[#6B5E54] rounded-xl">載入遊戲中...</div>`;
+          const expectedKw = selectedGame.verifyKeyword || (fallbackKey === "memory-flip" ? "圖形翻牌記憶配對" : fallbackKey === "visual-search" ? "圖形目標搜尋" : "");
+          const fileOk = await verifyLocalGameFile(rawPath, expectedKw);
+
+          if (fileOk) {
+            const embedUrl = buildUrlWithParams(rawPath, { difficulty: activeDifficulty, embed: "1" });
+            const fullUrl = buildUrlWithParams(rawPath, { difficulty: activeDifficulty });
+            fullscreenLink.href = fullUrl;
+            fullscreenLink.classList.remove("hidden");
+
+            stageEl.innerHTML = "";
+            const iframe = document.createElement("iframe");
+            iframe.src = embedUrl;
+            iframe.title = selectedGame.title || "認知訓練遊戲";
+            iframe.className = "game-stage-frame";
+            iframe.setAttribute("scrolling", "no");
+            stageEl.appendChild(iframe);
+            activeIframe = iframe;
+            isUsingIframe = true;
+            window.scrollTo({ top: 0, behavior: "smooth" });
+            return;
+          }
+
+          // 獨立檔尚未就緒或本機 file:// 直開 → 自動改用內建同款大圖形遊戲
+          fullscreenLink.classList.add("hidden");
+          if (fallbackKey === "memory-flip") {
+            mountInlineMemoryFlip(stageEl, activeDifficulty);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+            return;
+          }
+          if (fallbackKey === "visual-search") {
+            mountInlineVisualSearch(stageEl, activeDifficulty);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+            return;
+          }
+        }
+
+        // 2. 若為外部 https:// 網址
+        if (selectedGame.engine_type === "external" && isHttp) {
+          fullscreenLink.href = rawPath;
+          fullscreenLink.classList.remove("hidden");
+          stageEl.innerHTML = "";
+          const iframe = document.createElement("iframe");
+          iframe.src = rawPath;
+          iframe.title = selectedGame.title || "認知訓練遊戲";
+          iframe.className = "game-stage-frame";
+          stageEl.appendChild(iframe);
+          activeIframe = iframe;
+          isUsingIframe = true;
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          return;
+        }
+
+        // 3. 若為資料庫內建 ES 外掛模組
+        fullscreenLink.classList.add("hidden");
+        if (typeof mountGamePluginFn === "function") {
+          try {
+            await mountGamePluginFn(selectedGame, stageEl, activeDifficulty);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+            return;
+          } catch (err) {
+            console.error("外掛遊戲模組載入失敗：", err);
+          }
+        }
+
+        // 4. 最後防呆（若有內建備援就跑備援，否則顯示溫和提示與返回大廳按鈕）
+        if (fallbackKey === "memory-flip") return mountInlineMemoryFlip(stageEl, activeDifficulty);
+        if (fallbackKey === "visual-search") return mountInlineVisualSearch(stageEl, activeDifficulty);
+
+        stageEl.innerHTML = `
+          <div class="hairline-box p-6 rounded-xl space-y-3 border-l-4 border-l-[#F37021]">
+            <p class="text-sm text-[#4A3728] font-medium">目前無法讀取此遊戲模組（路徑：${escapeHTML(rawPath || "未設定")}）。</p>
+            <button type="button" id="err-back-lobby" class="btn-hermes px-4 py-2 text-xs rounded-lg">← 返回遊戲大廳</button>
+          </div>`;
+        stageEl.querySelector("#err-back-lobby").addEventListener("click", showLobby);
+      }
+
+      // =========================================================================
+      // 5. 初始化遊戲大廳清單
+      // =========================================================================
+      async function init() {
+        let dbGames = [];
+        if (typeof fetchGamesFn === "function") {
+          try {
+            const res = await fetchGamesFn();
+            if (Array.isArray(res?.data)) {
+              dbGames = res.data.filter((g) => {
+                if (g.is_active === false) return false;
+                const p = String(g.module_path_or_url || "").trim();
+                return p !== "" && p !== "https://" && p !== "http://";
+              });
+            }
+          } catch (err) {
+            console.warn("資料庫讀取略過，改用內建遊戲清單：", err);
+          }
+        }
+
+        const builtinSlugs = new Set(BUILTIN_STANDALONE_GAMES.map((g) => g.slug));
+        const mergedBuiltins = BUILTIN_STANDALONE_GAMES.map((bg) => {
+          const override = dbGames.find((d) => d.slug === bg.slug);
+          return override ? { ...bg, ...override, fallbackKey: bg.fallbackKey, previewIconIndex: bg.previewIconIndex, verifyKeyword: bg.verifyKeyword } : bg;
+        });
+        const extraDbGames = dbGames.filter((d) => !builtinSlugs.has(d.slug));
+        allGames = [...mergedBuiltins, ...extraDbGames];
+
+        lobbyCountEl.textContent = `共 ${allGames.length} 款訓練遊戲`;
+
+        lobbyEl.innerHTML = allGames
+          .map((g, i) => {
+            const dom = getCategoryById("games", g.cognitive_domain);
+            const previewSvg = GRAPHIC_ICONS[g.previewIconIndex ?? (i % GRAPHIC_ICONS.length)].svg;
+            const rawPath = String(g.module_path_or_url || "").trim();
+            const showStandaloneLink = g.engine_type === "external" && (isSafeLocalHtml(rawPath) || isSafeHttpUrl(rawPath));
+
+            return `
+              <div class="hairline-box rounded-2xl overflow-hidden flex flex-col justify-between shadow-sm hover:border-[#F37021] transition-colors">
+                <div>
+                  <!-- 大圖形視覺封面 -->
+                  <div class="h-44 bg-[#FFF8F3] border-b border-[#E5DDD5] flex items-center justify-center p-4">
+                    <div class="w-32 h-32 flex items-center justify-center">${previewSvg}</div>
+                  </div>
+                  <div class="p-6">
+                    <div class="flex items-center justify-between font-mono-index text-xs mb-2.5">
+                      <span class="text-[#F37021]">${escapeHTML(dom?.code || "COG")}</span>
+                      <span class="px-2 py-0.5 bg-[#EFEAE2] text-[#4A3728] rounded">${escapeHTML(dom?.label || g.cognitive_domain)}</span>
+                    </div>
+                    <h3 class="font-serif-editorial text-xl font-bold text-[#1C1917] mb-2">${escapeHTML(g.title)}</h3>
+                    <p class="text-sm text-[#6B5E54] leading-relaxed">${escapeHTML(g.config_json?.description || "")}</p>
+                  </div>
+                </div>
+                <div class="px-6 pb-6 flex flex-col gap-2">
+                  <button type="button" data-launch-idx="${i}" class="btn-hermes w-full py-2.5 text-sm font-semibold rounded-xl">
+                    開始遊玩
+                  </button>
+                  ${
+                    showStandaloneLink
+                      ? `<a href="${escapeHTML(rawPath)}" target="_blank" rel="noopener noreferrer" class="btn-editorial w-full py-2 text-xs text-center font-mono-index rounded-xl no-underline">獨立網頁開啟 ↗</a>`
+                      : ""
+                  }
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+
+        lobbyEl.querySelectorAll("[data-launch-idx]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            selectedGame = allGames[Number(btn.dataset.launchIdx)];
+            launchSelected();
+          });
+        });
+      }
+
+      document.getElementById("btn-back-to-lobby").addEventListener("click", showLobby);
+      if (navBackLobbyBtn) navBackLobbyBtn.addEventListener("click", showLobby);
 
       document.querySelectorAll("[data-diff]").forEach((btn) => {
         btn.addEventListener("click", () => {
           activeDifficulty = btn.dataset.diff;
-          document.querySelectorAll("[data-diff]").forEach((b) => {
-            b.className = b === btn ? "btn-hermes px-3.5 py-1.5 text-xs" : "btn-editorial px-3.5 py-1.5 text-xs";
-          });
+          updateDiffButtonsUI();
           if (!selectedGame) return;
 
-          // 若目前是獨立網頁 iframe，直接即時通知切換難度（無須整頁重載）
           const rawPath = String(selectedGame.module_path_or_url || "").trim();
-          if (activeIframe && activeIframe.contentWindow && isSafeLocalHtml(rawPath)) {
-            const fullscreenLink = document.getElementById("stage-fullscreen-link");
+          if (isUsingIframe && activeIframe && activeIframe.contentWindow && isSafeLocalHtml(rawPath)) {
             fullscreenLink.href = buildUrlWithParams(rawPath, { difficulty: activeDifficulty });
             activeIframe.contentWindow.postMessage(
               { type: "COGNITIVE_SET_DIFFICULTY", difficulty: activeDifficulty },
               "*"
             );
           } else {
-            launchSelected(false);
+            launchSelected();
           }
         });
       });
 
-      // 預設優先載入第一款圖形遊戲
-      if (allGames.length > 0) {
-        selectedGame = allGames[0];
-        launchSelected(false);
-      }
-    }
-
-    async function launchSelected(shouldScroll = true) {
-      const wrapper = document.getElementById("game-stage-wrapper");
-      const stageEl = document.getElementById("game-stage");
-      const fullscreenLink = document.getElementById("stage-fullscreen-link");
-      wrapper.classList.remove("hidden");
-      activeIframe = null;
-      updateLobbyActiveCard();
-
-      const dom = getCategoryById("games", selectedGame.cognitive_domain);
-      document.getElementById("stage-domain").textContent = `[${dom?.label || selectedGame.cognitive_domain}]`;
-      document.getElementById("stage-title").textContent = selectedGame.title;
-      document.getElementById("stage-instructions").textContent = selectedGame.config_json?.instructions || "";
-
-      const rawPath = String(selectedGame.module_path_or_url || "").trim();
-      const isLocal = isSafeLocalHtml(rawPath);
-      const isHttp = isSafeHttpUrl(rawPath);
-
-      if (selectedGame.engine_type === "external" && (isLocal || isHttp)) {
-        if (isLocal) {
-          const exists = await checkLocalHtmlExists(rawPath);
-          if (!exists) {
-            fullscreenLink.classList.add("hidden");
-            renderStageError(
-              stageEl,
-              "找不到獨立遊戲檔案",
-              `請確認「${rawPath}」已放在與 games.html 相同的資料夾中，且檔名大小寫完全一致。`,
-              rawPath
-            );
-            return;
-          }
-        }
-
-        const embedUrl = isLocal
-          ? buildUrlWithParams(rawPath, { difficulty: activeDifficulty, embed: "1" })
-          : rawPath;
-        const fullUrl = isLocal
-          ? buildUrlWithParams(rawPath, { difficulty: activeDifficulty })
-          : rawPath;
-
-        fullscreenLink.href = fullUrl;
-        fullscreenLink.classList.remove("hidden");
-
-        stageEl.innerHTML = "";
-        const iframe = document.createElement("iframe");
-        iframe.src = embedUrl;
-        iframe.title = selectedGame.title || "認知訓練遊戲";
-        iframe.className = "game-stage-frame";
-        iframe.setAttribute("scrolling", "no");
-        stageEl.appendChild(iframe);
-        activeIframe = iframe;
-      } else {
-        fullscreenLink.classList.add("hidden");
-        try {
-          await mountGamePlugin(selectedGame, stageEl, activeDifficulty);
-        } catch (err) {
-          console.error("遊戲模組載入失敗：", err);
-          renderStageError(
-            stageEl,
-            "遊戲模組讀取失敗",
-            `無法載入外掛模組（${err?.message || "未知錯誤"}）。請檢查資料庫中的 engine_type 與 module_path_or_url 設定是否正確。`,
-            rawPath
-          );
-        }
-      }
-
-      if (shouldScroll) {
-        wrapper.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
-    }
-
-    mountNavbar();
-    mountFooter();
-    init();
+      init();
+    })();
   </script>
 </body>
 </html>
