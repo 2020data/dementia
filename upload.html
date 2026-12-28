@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" href="data:," />
   <title>單篇內容管理（新增／修改／刪除）｜失智症知識典藏平台</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"></script>
+  <link rel="stylesheet" href="[https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@500;600;700&family=Playfair+Display:wght@500;600;700&display=swap](https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@500;600;700&family=Playfair+Display:wght@500;600;700&display=swap)" />
+  <link rel="stylesheet" href="[https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css](https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css)" />
   <link rel="stylesheet" href="styles/editorial.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+  <script src="[https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2](https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2)"></script>
+  <script src="[https://cdn.jsdelivr.net/npm/marked/marked.min.js](https://cdn.jsdelivr.net/npm/marked/marked.min.js)"></script>
+  <script src="[https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js](https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js)"></script>
+  <script src="[https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js](https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js)"></script>
 </head>
 <body>
   <div id="site-navbar"></div>
@@ -128,11 +128,10 @@
             <!-- 工具抽屜 1：插入照片與描述照片（含進度條與成敗判定） -->
             <div id="photo-tool-drawer" class="hidden saddle-stitch p-4 bg-[#FDFBF7] space-y-3">
               <div class="flex items-center justify-between">
-                <span class="font-mono-index text-xs text-[#F37021]">[INSERT PHOTO & CAPTION]</span>
+                <span class="font-mono-index text-xs text-[#F37021]">[INSERT PHOTO &amp; CAPTION]</span>
                 <button type="button" id="close-photo-tool" class="text-xs text-[#6B5E54] hover:text-[#1C1917]">收合 ×</button>
               </div>
 
-              <!-- 直覺選檔與上傳區 -->
               <div class="border border-dashed border-[#D6CBC0] bg-white p-3.5 space-y-2.5">
                 <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div class="flex items-center gap-2">
@@ -167,7 +166,7 @@
             <!-- 工具抽屜 2：插入表格與描述表格 -->
             <div id="table-tool-drawer" class="hidden saddle-stitch p-4 bg-[#FDFBF7] space-y-3">
               <div class="flex items-center justify-between">
-                <span class="font-mono-index text-xs text-[#4A3728]">[INSERT TABLE & CAPTION]</span>
+                <span class="font-mono-index text-xs text-[#4A3728]">[INSERT TABLE &amp; CAPTION]</span>
                 <button type="button" id="close-table-tool" class="text-xs text-[#6B5E54] hover:text-[#1C1917]">收合 ×</button>
               </div>
               <div class="grid sm:grid-cols-4 gap-3 text-xs">
@@ -213,10 +212,20 @@
         <!-- ===================== 模式 B：JSON 貼上 ===================== -->
         <div id="mode-json-panel" class="hidden space-y-3">
           <div class="flex items-center justify-between">
-            <label class="font-mono-index text-xs text-[#6B5E54]">JSON 資料內容（可直接貼上，或由表單自動同步產生）</label>
+            <label class="font-mono-index text-xs text-[#6B5E54]">JSON 資料內容（貼上後會自動偵測資料表、填入表單格子並更新下方預覽）</label>
             <button type="button" id="btn-reset-template" class="btn-editorial px-3 py-1 text-xs">重設為空白範本</button>
           </div>
           <textarea id="json-payload" rows="16" class="w-full font-mono-index text-xs border border-[#E5DDD5] p-3 bg-[#FDFBF7] focus:outline-none focus:border-[#4A3728]"></textarea>
+          <div id="json-sync-status" class="hidden p-2.5 border text-xs font-mono-index"></div>
+        </div>
+
+        <!-- 即時結果預覽區（表單模式與 JSON 模式皆同步顯示） -->
+        <div id="live-result-preview-panel" class="space-y-2 pt-4 hairline-t">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-mono-index text-xs text-[#4A3728] font-semibold">[LIVE RESULT PREVIEW · 連動顯示結果]</span>
+            <span id="preview-target-badge" class="font-mono-index text-[11px] px-2 py-0.5 bg-[#EFEAE2] text-[#4A3728]"></span>
+          </div>
+          <div id="live-result-preview-body" class="p-4 border border-[#E5DDD5] bg-[#FDFBF7]"></div>
         </div>
 
         <!-- 底部快速圖床工具 + 提交按鈕 -->
@@ -264,10 +273,10 @@
 
     const TEMPLATES = {
       glossary_terms: { term_zh: "", term_en: "", acronym: "", category_id: "G1", subcategory: "", summary: "", detail_md: "", related_terms: [] },
-      research_papers: { year: 2026, category_id: "P1", title: "", authors: "", journal: "", doi_url: "", abstract_md: "", tags: [] },
+      research_papers: { year: 2026, category_id: "P1", title: "", authors: "", journal: "", doi_url: "", cover_url: "", abstract_md: "", tags: [] },
       knowledge_posts: { category_id: "K1", subcategory: "", title: "", cover_url: "", content_md: "", gallery_json: [], is_featured: false },
       videos: { format: "long", category_id: "V1", title: "", video_url: "", thumbnail_url: "", duration: "05:00", description_md: "" },
-      games: { slug: "new-game", title: "", cognitive_domain: "M-MEM", difficulty: "初階", engine_type: "external", module_path_or_url: "https://", config_json: { description: "", instructions: "" }, is_active: true },
+      games: { slug: "new-game", title: "", cognitive_domain: "M-MEM", difficulty: "初階", engine_type: "external", module_path_or_url: "game-memory-flip.html", config_json: { description: "", instructions: "" }, is_active: true },
       team_members: { group_id: "T1", name: "", role: "", bio_md: "", avatar_url: "", specialties: [], profile_url: "", sort_order: 10 }
     };
 
@@ -307,7 +316,8 @@
           { key: "authors", label: "作者群", type: "text" },
           { key: "journal", label: "期刊出處", type: "text" },
           { key: "doi_url", label: "DOI / 原文連結", type: "url" },
-          { key: "tags", label: "重點標籤（以逗號分隔）", type: "array" }
+          { key: "tags", label: "重點標籤（以逗號分隔）", type: "array" },
+          { key: "cover_url", label: "封面圖片網址（選填）", type: "image_url", full: true }
         ]
       },
       knowledge_posts: {
@@ -391,6 +401,9 @@
     const editorTableSel = document.getElementById("editor-target-table");
     const tableMigrateHint = document.getElementById("table-migrate-hint");
     const jsonTextarea = document.getElementById("json-payload");
+    const jsonSyncStatus = document.getElementById("json-sync-status");
+    const previewTargetBadge = document.getElementById("preview-target-badge");
+    const previewBodyEl = document.getElementById("live-result-preview-body");
     const statusEl = document.getElementById("upload-status");
     const dynamicFieldsEl = document.getElementById("dynamic-fields");
     const mdSection = document.getElementById("md-editor-section");
@@ -412,9 +425,132 @@
     let activeMode = "form";
     let editingId = null;
     let editingLabel = "";
-    let editingSourceTable = null; // 該筆既有資料原本所在的資料表
-    let currentEditorTable = sel.value; // 編輯器目前對應的目標資料表
+    let editingSourceTable = null;
+    let currentEditorTable = sel.value;
     let cachedRecords = [];
+    let isSyncing = false;
+    let jsonInputTimer = null;
+
+    // =========================================================================
+    // JSON 解析、自動偵測資料表與即時結果預覽
+    // =========================================================================
+    function showJsonStatus(type, message) {
+      jsonSyncStatus.classList.remove("hidden");
+      const cls =
+        type === "ok"
+          ? "bg-emerald-50 border-emerald-300 text-emerald-800"
+          : type === "warn"
+            ? "bg-amber-50 border-amber-300 text-amber-800"
+            : type === "error"
+              ? "bg-red-50 border-red-300 text-red-700"
+              : "bg-[#FAF7F2] border-[#E5DDD5] text-[#6B5E54]";
+      jsonSyncStatus.className = `p-2.5 border text-xs font-mono-index ${cls}`;
+      jsonSyncStatus.textContent = message;
+    }
+
+    function parseLooseJSON(rawText) {
+      let cleaned = String(rawText || "").trim();
+      if (!cleaned) throw new Error("JSON 內容為空");
+      if (/^```/.test(cleaned)) {
+        cleaned = cleaned.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
+      }
+      let parsed;
+      try {
+        parsed = JSON.parse(cleaned);
+      } catch (err) {
+        if (/\}\s*\{/.test(cleaned)) {
+          throw new Error("偵測到可能貼入多組 JSON 物件，一次只能新增一筆 { ... }，請分次貼上。");
+        }
+        throw err;
+      }
+      if (Array.isArray(parsed)) {
+        throw new Error("請移除外層中括號 [ ]，一次只貼入單一筆 { ... } 物件。");
+      }
+      if (!parsed || typeof parsed !== "object") {
+        throw new Error("請貼入有效的 JSON 物件（以 { 開頭、} 結尾）。");
+      }
+      return parsed;
+    }
+
+    function detectTableFromJSON(obj) {
+      const keys = new Set(Object.keys(obj || {}));
+      if (keys.has("slug") || keys.has("module_path_or_url") || keys.has("cognitive_domain") || keys.has("engine_type") || keys.has("config_json")) return "games";
+      if (keys.has("term_zh") || keys.has("term_en") || keys.has("detail_md") || keys.has("acronym")) return "glossary_terms";
+      if (keys.has("doi_url") || keys.has("authors") || keys.has("abstract_md") || keys.has("journal")) return "research_papers";
+      if (keys.has("video_url") || keys.has("duration") || keys.has("description_md")) return "videos";
+      if (keys.has("group_id") || keys.has("sort_order") || keys.has("bio_md") || keys.has("avatar_url")) return "team_members";
+      if (keys.has("gallery_json") || keys.has("content_md") || keys.has("is_featured")) return "knowledge_posts";
+      return null;
+    }
+
+    function isSafeLink(url) {
+      const s = String(url || "").trim();
+      if (!s || /^(javascript|data|vbscript):/i.test(s)) return false;
+      return /^(https?:\/\/|\.{0,2}\/|[a-zA-Z0-9/_-]+\.html(\?.*)?$)/i.test(s);
+    }
+
+    function collectFormPayloadSafe(table = currentEditorTable) {
+      try {
+        return collectFormPayload(table);
+      } catch {
+        return null;
+      }
+    }
+
+    function renderLiveResultPreview(table, data = {}) {
+      previewTargetBadge.textContent = `${TABLE_NAMES[table] || table} (${table})`;
+
+      if (table === "games") {
+        const dom = (TAXONOMY.games || []).find((c) => String(c.id) === String(data.cognitive_domain));
+        const rawUrl = String(data.module_path_or_url || "").trim();
+        const canTestOpen = isSafeLink(rawUrl);
+        const cfg = data.config_json && typeof data.config_json === "object" && !Array.isArray(data.config_json) ? data.config_json : {};
+        const desc = cfg.description || "";
+        const instr = cfg.instructions || "";
+        const isActive = data.is_active !== false;
+
+        previewBodyEl.innerHTML = `
+          <div class="hairline-box p-5 bg-white max-w-md space-y-3">
+            <div class="flex items-center justify-between font-mono-index text-xs">
+              <span class="text-[#F37021]">${escapeHTML(dom?.code || "COG")}</span>
+              <span class="px-2 py-0.5 bg-[#EFEAE2] text-[#4A3728]">${escapeHTML(dom?.label || data.cognitive_domain || "未分類")}</span>
+            </div>
+            <h3 class="font-serif-editorial text-xl text-[#1C1917]">${escapeHTML(data.title || "（尚未填入遊戲名稱）")}</h3>
+            <p class="text-xs text-[#6B5E54] leading-relaxed">${escapeHTML(desc || "（尚未填入 config_json.description）")}</p>
+            <div class="text-[11px] font-mono-index text-[#6B5E54] space-y-1 pt-2 border-t border-[#E5DDD5]">
+              <div>難度：${escapeHTML(data.difficulty || "—")} ｜ 狀態：${isActive ? "啟用中" : "已停用"} ｜ 引擎：${escapeHTML(data.engine_type || "—")}</div>
+              <div class="truncate">路徑：${escapeHTML(rawUrl || "—")}</div>
+              ${instr ? `<div class="text-[#4A3728]">操作說明：${escapeHTML(instr)}</div>` : ""}
+            </div>
+            <div class="flex gap-2 pt-1">
+              ${
+                canTestOpen
+                  ? `<a href="${escapeHTML(rawUrl)}" target="_blank" rel="noopener noreferrer" class="btn-hermes px-4 py-1.5 text-xs font-mono-index inline-block">測試開啟遊戲網頁 ↗</a>`
+                  : `<span class="text-[11px] text-red-700 font-mono-index">請填入有效的 .html 檔名或 https:// 網址</span>`
+              }
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const title = data.title || data.term_zh || data.name || "（尚未填入標題／名稱）";
+      const img = data.cover_url || data.thumbnail_url || data.avatar_url || "";
+      const schema = SCHEMAS[table];
+      const catVal = schema?.categoryKey ? data[schema.categoryKey] : "";
+      const summary = data.summary || (schema?.mdKey ? String(data[schema.mdKey] || "").slice(0, 120) : "");
+
+      previewBodyEl.innerHTML = `
+        <div class="flex items-start gap-4 bg-white p-4 border border-[#E5DDD5]">
+          ${isSafeLink(img) ? `<img src="${escapeHTML(img)}" alt="預覽圖" class="w-24 h-16 object-cover border border-[#E5DDD5] shrink-0" onerror="this.style.display='none'" />` : ""}
+          <div class="min-w-0 flex-1 space-y-1">
+            <div class="font-mono-index text-[11px] text-[#F37021]">${escapeHTML(catVal || "未指定大類別")}</div>
+            <div class="font-serif-editorial text-lg text-[#1C1917] truncate">${escapeHTML(title)}</div>
+            <div class="text-xs text-[#6B5E54] line-clamp-2">${escapeHTML(summary || "（尚無摘要或內文）")}</div>
+          </div>
+        </div>
+      `;
+    }
 
     // =========================================================================
     // 跨資料表智慧欄位對應器（切換目標資料表時保留相容內容）
@@ -435,26 +571,21 @@
       const commonImage = data.cover_url || data.thumbnail_url || data.avatar_url || "";
       const commonUrl = data.doi_url || data.video_url || data.profile_url || (data.module_path_or_url && data.module_path_or_url !== "https://" ? data.module_path_or_url : "");
 
-      // 填入目標資料表標題類欄位
       if ("title" in mapped) mapped.title = commonTitle;
       if ("term_zh" in mapped) mapped.term_zh = commonTitle;
       if ("name" in mapped) mapped.name = commonTitle;
 
-      // 填入目標資料表 Markdown 內文欄位
       if (toSchema?.mdKey && toSchema.mdKey in mapped) {
         mapped[toSchema.mdKey] = commonMd;
       }
 
-      // 摘要與子分類
       if ("summary" in mapped && commonSummary) mapped.summary = commonSummary;
       if ("subcategory" in mapped && commonSubcat) mapped.subcategory = commonSubcat;
 
-      // 標籤／相關詞條／專長陣列
       if ("tags" in mapped) mapped.tags = [...commonTags];
       if ("related_terms" in mapped) mapped.related_terms = [...commonTags];
       if ("specialties" in mapped) mapped.specialties = [...commonTags];
 
-      // 圖片與外部連結
       if ("cover_url" in mapped && commonImage) mapped.cover_url = commonImage;
       if ("thumbnail_url" in mapped && commonImage) mapped.thumbnail_url = commonImage;
       if ("avatar_url" in mapped && commonImage) mapped.avatar_url = commonImage;
@@ -464,7 +595,6 @@
       if ("profile_url" in mapped && commonUrl) mapped.profile_url = commonUrl;
       if ("module_path_or_url" in mapped && commonUrl) mapped.module_path_or_url = commonUrl;
 
-      // 遊戲專用設定
       if (toTable === "games") {
         mapped.config_json = {
           description: commonSummary || commonMd.slice(0, 120),
@@ -472,7 +602,6 @@
         };
       }
 
-      // 預設對應至新資料表的第一個有效大類別
       if (toSchema?.categoryKey && toSchema.categoryOptions?.length) {
         mapped[toSchema.categoryKey] = toSchema.categoryOptions[0].value;
       }
@@ -481,7 +610,7 @@
     }
 
     // =========================================================================
-    // 共用圖片上傳引擎（含檔案檢查、模擬進度條、成功/失敗明確判定、縮圖預覽）
+    // 共用圖片上傳引擎（含檔案檢查、進度條、成敗明確判定、縮圖預覽）
     // =========================================================================
     async function runImageUploadWithUI({ file, feedbackEl, triggerBtn, onSuccess }) {
       feedbackEl.classList.remove("hidden");
@@ -605,10 +734,9 @@
       const opts = schema.categoryOptions || [];
       recordsCatFilterEl.innerHTML =
         `<option value="">全部大類別（${opts.length} 類）</option>` +
-        opts.map((o) => `<option value="${escapeHTML(o.value)}">${escapeHTML(o.label)}</option>`).join("");
+        opts.map((o) => `<option value="${escapeHTML(String(o.value))}">${escapeHTML(String(o.label))}</option>`).join("");
     }
 
-    // 過濾不可寫入之系統欄位
     function stripSystemFields(record, table = currentEditorTable) {
       const clean = {};
       const allowedKeys = Object.keys(TEMPLATES[table]);
@@ -618,7 +746,6 @@
       return clean;
     }
 
-    // 更新新增／編輯／跨表搬移狀態列 UI
     function refreshStatusBanner() {
       const isMigrating = Boolean(editingId && editingSourceTable && currentEditorTable !== editingSourceTable);
 
@@ -680,7 +807,7 @@
         return;
       }
 
-      listContainer.innerHTML = `<div class="p-4 text-xs text-[#6B5E54]">載入 ${table} 資料中...</div>`;
+      listContainer.innerHTML = `<div class="p-4 text-xs text-[#6B5E54]">載入 ${escapeHTML(table)} 資料中...</div>`;
 
       try {
         let query = sb.from(table).select("*", { count: "exact" });
@@ -713,34 +840,33 @@
             const meta = escapeHTML(schema.getMeta(row));
             const currentCat = row[catKey] ?? "";
             const catSelectHtml = catKey && catOpts.length
-              ? `<select data-quick-cat-id="${row.id}" title="快速變更所屬大類別" class="border border-[#E5DDD5] bg-white px-2 py-1 text-xs text-[#4A3728] max-w-[155px] focus:outline-none focus:border-[#F37021]">
-                  ${catOpts.map((o) => `<option value="${escapeHTML(o.value)}" ${String(currentCat) === String(o.value) ? "selected" : ""}>${escapeHTML(o.label)}</option>`).join("")}
+              ? `<select data-quick-cat-id="${escapeHTML(String(row.id))}" title="快速變更所屬大類別" class="border border-[#E5DDD5] bg-white px-2 py-1 text-xs text-[#4A3728] max-w-[155px] focus:outline-none focus:border-[#F37021]">
+                  ${catOpts.map((o) => `<option value="${escapeHTML(String(o.value))}" ${String(currentCat) === String(o.value) ? "selected" : ""}>${escapeHTML(String(o.label))}</option>`).join("")}
                 </select>`
               : "";
 
             return `
-            <div data-row-id="${row.id}" class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 hover:bg-[#FAF7F2] transition-colors">
+            <div data-row-id="${escapeHTML(String(row.id))}" class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 hover:bg-[#FAF7F2] transition-colors">
               <div class="min-w-0 flex-1">
                 <div class="text-sm text-[#1C1917] font-medium truncate">${label}</div>
                 <div class="font-mono-index text-[11px] text-[#6B5E54] truncate">${meta}</div>
               </div>
               <div class="flex flex-wrap items-center gap-1.5 shrink-0">
                 ${catSelectHtml}
-                <button type="button" data-move-id="${row.id}" title="載入並調整目標資料表" class="px-2.5 py-1 text-xs border border-indigo-300 text-indigo-700 bg-white hover:bg-indigo-50 transition-colors">換資料表</button>
-                <button type="button" data-edit-id="${row.id}" class="btn-editorial px-3 py-1 text-xs">載入編輯</button>
-                <button type="button" data-del-id="${row.id}" class="px-2.5 py-1 text-xs border border-[#E5DDD5] text-red-700 hover:border-red-700 hover:bg-red-50 transition-colors">刪除</button>
+                <button type="button" data-move-id="${escapeHTML(String(row.id))}" title="載入並調整目標資料表" class="px-2.5 py-1 text-xs border border-indigo-300 text-indigo-700 bg-white hover:bg-indigo-50 transition-colors">換資料表</button>
+                <button type="button" data-edit-id="${escapeHTML(String(row.id))}" class="btn-editorial px-3 py-1 text-xs">載入編輯</button>
+                <button type="button" data-del-id="${escapeHTML(String(row.id))}" class="px-2.5 py-1 text-xs border border-[#E5DDD5] text-red-700 hover:border-red-700 hover:bg-red-50 transition-colors">刪除</button>
               </div>
             </div>
           `;
           })
           .join("");
 
-        // 綁定列表「快速切換大類別」事件
         listContainer.querySelectorAll("[data-quick-cat-id]").forEach((selectEl) => {
           selectEl.addEventListener("change", async () => {
             const id = selectEl.dataset.quickCatId;
             const nextCat = selectEl.value;
-            const rec = cachedRecords.find((r) => r.id === id);
+            const rec = cachedRecords.find((r) => String(r.id) === String(id));
             if (!rec) return;
 
             const prevCat = rec[catKey];
@@ -756,6 +882,7 @@
               if (editingId === id && currentEditorTable === table) {
                 const formCatEl = dynamicFieldsEl.querySelector(`[data-field="${catKey}"]`);
                 if (formCatEl) formCatEl.value = nextCat;
+                syncFormToJsonAndPreview();
               }
               await loadExistingRecords();
             } catch (err) {
@@ -767,13 +894,13 @@
           });
         });
 
-        // 綁定「載入編輯」與「換資料表」事件
         const loadRecordIntoEditor = (id, focusTableSwitcher = false) => {
-          const rec = cachedRecords.find((r) => r.id === id);
+          const rec = cachedRecords.find((r) => String(r.id) === String(id));
           if (!rec) return;
           currentEditorTable = table;
           editorTableSel.value = table;
           const cleanData = stripSystemFields(rec, table);
+          jsonSyncStatus.classList.add("hidden");
           renderFormForTable(table, cleanData);
           setEditingState(rec.id, schema.getLabel(rec), table);
           statusEl.textContent = focusTableSwitcher
@@ -795,7 +922,7 @@
 
         listContainer.querySelectorAll("[data-del-id]").forEach((btn) => {
           btn.addEventListener("click", () => {
-            const rec = cachedRecords.find((r) => r.id === btn.dataset.delId);
+            const rec = cachedRecords.find((r) => String(r.id) === String(btn.dataset.delId));
             if (rec) deleteRecord(rec.id, schema.getLabel(rec), table);
           });
         });
@@ -829,14 +956,20 @@
     function resetToCreateMode(targetTable = sel.value) {
       currentEditorTable = targetTable;
       editorTableSel.value = targetTable;
+      jsonSyncStatus.classList.add("hidden");
       setEditingState(null);
       renderFormForTable(targetTable);
     }
 
-    // ---------------- 表單渲染與雙向同步 ----------------
-    function renderFormForTable(table, initialData = null) {
+    // ---------------- 表單渲染與三向即時連動 ----------------
+    function renderFormForTable(table, initialData = null, options = {}) {
       const schema = SCHEMAS[table];
-      const data = initialData || structuredClone(TEMPLATES[table]);
+      const base = structuredClone(TEMPLATES[table]);
+      const data = initialData ? { ...base, ...initialData } : base;
+
+      if (table === "games" && (!data.config_json || typeof data.config_json !== "object" || Array.isArray(data.config_json))) {
+        data.config_json = structuredClone(TEMPLATES.games.config_json);
+      }
 
       dynamicFieldsEl.innerHTML = schema.fields
         .map((f) => {
@@ -845,9 +978,9 @@
           if (f.type === "select") {
             return `
               <div class="${span}">
-                <label class="block text-xs text-[#6B5E54] mb-1">${f.label}</label>
+                <label class="block text-xs text-[#6B5E54] mb-1">${escapeHTML(f.label)}</label>
                 <select data-field="${f.key}" class="w-full border border-[#E5DDD5] p-2 text-sm bg-white focus:outline-none focus:border-[#4A3728]">
-                  ${f.options.map((o) => `<option value="${o.value}" ${String(val) === String(o.value) ? "selected" : ""}>${o.label}</option>`).join("")}
+                  ${f.options.map((o) => `<option value="${escapeHTML(String(o.value))}" ${String(val) === String(o.value) ? "selected" : ""}>${escapeHTML(String(o.label))}</option>`).join("")}
                 </select>
               </div>`;
           }
@@ -855,21 +988,23 @@
             return `
               <div class="${span} flex items-center gap-2 pt-5">
                 <input type="checkbox" id="chk-${f.key}" data-field="${f.key}" ${val ? "checked" : ""} />
-                <label for="chk-${f.key}" class="text-xs text-[#4A3728]">${f.label}</label>
+                <label for="chk-${f.key}" class="text-xs text-[#4A3728]">${escapeHTML(f.label)}</label>
               </div>`;
           }
           if (f.type === "json") {
+            const fallback = f.key === "config_json" ? {} : [];
             return `
               <div class="${span}">
-                <label class="block text-xs text-[#6B5E54] mb-1">${f.label}</label>
-                <textarea data-field="${f.key}" data-type="json" rows="3" class="w-full font-mono-index text-xs border border-[#E5DDD5] p-2 bg-[#FDFBF7]">${JSON.stringify(val ?? [], null, 2)}</textarea>
+                <label class="block text-xs text-[#6B5E54] mb-1">${escapeHTML(f.label)}</label>
+                <textarea data-field="${f.key}" data-type="json" rows="4" class="w-full font-mono-index text-xs border border-[#E5DDD5] p-2 bg-[#FDFBF7]">${escapeHTML(JSON.stringify(val ?? fallback, null, 2))}</textarea>
               </div>`;
           }
           if (f.type === "image_url") {
-            const safeVal = String(val ?? "").replace(/"/g, "&quot;");
+            const safeVal = escapeHTML(String(val ?? ""));
+            const hasPreview = isSafeLink(val);
             return `
               <div class="${span} space-y-1.5" data-img-field-wrap="${f.key}">
-                <label class="block text-xs text-[#6B5E54]">${f.label}</label>
+                <label class="block text-xs text-[#6B5E54]">${escapeHTML(f.label)}</label>
                 <div class="flex gap-2">
                   <input type="url" data-field="${f.key}" data-type="url" value="${safeVal}" placeholder="https://... 或點擊右側直接上傳" class="flex-1 border border-[#E5DDD5] p-2 text-sm bg-white focus:outline-none focus:border-[#4A3728]" />
                   <label class="btn-editorial px-3 py-2 text-xs cursor-pointer shrink-0 flex items-center">
@@ -878,24 +1013,28 @@
                   </label>
                 </div>
                 <div data-inline-feedback="${f.key}" class="hidden"></div>
+                <div data-inline-preview="${f.key}" class="${hasPreview ? "flex" : "hidden"} items-center gap-3 pt-1">
+                  <img src="${hasPreview ? safeVal : ""}" alt="目前圖片預覽" class="w-20 h-14 object-cover border border-[#E5DDD5] bg-white shrink-0" onerror="this.parentElement.classList.add('hidden')" />
+                  <span class="text-[11px] text-[#6B5E54] font-mono-index truncate">目前圖片預覽</span>
+                </div>
               </div>`;
           }
           const displayVal = f.type === "array" ? (Array.isArray(val) ? val.join(", ") : "") : (val ?? "");
           return `
             <div class="${span}">
-              <label class="block text-xs text-[#6B5E54] mb-1">${f.label}</label>
-              <input type="${f.type === "array" ? "text" : f.type}" data-field="${f.key}" data-type="${f.type}" value="${String(displayVal).replace(/"/g, "&quot;")}" class="w-full border border-[#E5DDD5] p-2 text-sm bg-white focus:outline-none focus:border-[#4A3728]" />
+              <label class="block text-xs text-[#6B5E54] mb-1">${escapeHTML(f.label)}</label>
+              <input type="${f.type === "array" ? "text" : f.type}" data-field="${f.key}" data-type="${f.type}" value="${escapeHTML(String(displayVal))}" class="w-full border border-[#E5DDD5] p-2 text-sm bg-white focus:outline-none focus:border-[#4A3728]" />
             </div>`;
         })
         .join("");
 
-      // 綁定表單內建圖片欄位的「選檔即上傳」事件
       dynamicFieldsEl.querySelectorAll("[data-inline-upload]").forEach((fileInput) => {
         fileInput.addEventListener("change", () => {
           const key = fileInput.dataset.inlineUpload;
           const file = fileInput.files?.[0];
           const urlInput = dynamicFieldsEl.querySelector(`[data-field="${key}"]`);
           const feedbackEl = dynamicFieldsEl.querySelector(`[data-inline-feedback="${key}"]`);
+          const previewWrap = dynamicFieldsEl.querySelector(`[data-inline-preview="${key}"]`);
           if (!file || !urlInput || !feedbackEl) return;
 
           runImageUploadWithUI({
@@ -903,6 +1042,13 @@
             feedbackEl,
             onSuccess: (url) => {
               urlInput.value = url;
+              if (previewWrap) {
+                const imgEl = previewWrap.querySelector("img");
+                if (imgEl) imgEl.src = url;
+                previewWrap.classList.remove("hidden");
+                previewWrap.classList.add("flex");
+              }
+              syncFormToJsonAndPreview();
             }
           });
           fileInput.value = "";
@@ -928,7 +1074,10 @@
         syncWrap.classList.remove("inline-flex");
       }
 
-      jsonTextarea.value = JSON.stringify(data, null, 2);
+      if (!options.skipJsonOverwrite) {
+        jsonTextarea.value = JSON.stringify(data, null, 2);
+      }
+      renderLiveResultPreview(table, collectFormPayloadSafe(table) || data);
     }
 
     function collectFormPayload(table = currentEditorTable) {
@@ -945,8 +1094,9 @@
         } else if (f.type === "array") {
           payload[f.key] = el.value.split(/[,，]/).map((s) => s.trim()).filter(Boolean);
         } else if (f.type === "json") {
+          const fallback = f.key === "config_json" ? "{}" : "[]";
           try {
-            payload[f.key] = JSON.parse(el.value || "[]");
+            payload[f.key] = JSON.parse(el.value.trim() || fallback);
           } catch {
             throw new Error(`欄位「${f.label}」的 JSON 格式不正確。`);
           }
@@ -961,6 +1111,97 @@
       return payload;
     }
 
+    function syncJsonToForm({ showAlertOnError = false } = {}) {
+      if (isSyncing) return true;
+      const raw = jsonTextarea.value;
+      if (!raw.trim()) {
+        showJsonStatus("info", "等待貼入 JSON 物件（貼入後將自動偵測資料表並連動表單格子與預覽）。");
+        return false;
+      }
+
+      let parsed;
+      try {
+        parsed = parseLooseJSON(raw);
+      } catch (err) {
+        const msg = `JSON 格式錯誤，無法連動至表單：${err.message}`;
+        showJsonStatus("error", msg);
+        if (showAlertOnError) alert(msg);
+        return false;
+      }
+
+      isSyncing = true;
+      try {
+        const detectedTable = detectTableFromJSON(parsed);
+        let switchedNotice = "";
+        if (detectedTable && detectedTable !== currentEditorTable && !editingId) {
+          currentEditorTable = detectedTable;
+          editorTableSel.value = detectedTable;
+          sel.value = detectedTable;
+          recordsSearchEl.value = "";
+          populateCategoryFilter();
+          refreshStatusBanner();
+          loadExistingRecords();
+          switchedNotice = `（已自動切換至【${TABLE_NAMES[detectedTable]}】）`;
+        }
+
+        renderFormForTable(currentEditorTable, parsed, { skipJsonOverwrite: true });
+
+        const allowedKeys = Object.keys(TEMPLATES[currentEditorTable]);
+        const matchedKeys = allowedKeys.filter((k) => parsed[k] !== undefined);
+        const schema = SCHEMAS[currentEditorTable];
+
+        let warnMsg = "";
+        if (schema.categoryKey && parsed[schema.categoryKey] !== undefined) {
+          const catVal = String(parsed[schema.categoryKey]);
+          const validCat = schema.categoryOptions.some((o) => String(o.value) === catVal);
+          if (!validCat) {
+            warnMsg = ` ⚠ 類別代碼「${catVal}」不在目前選單內，請切回表單手動選擇正確大類別。`;
+          }
+        }
+
+        if (matchedKeys.length === 0) {
+          showJsonStatus("error", `✕ JSON 欄位與【${TABLE_NAMES[currentEditorTable]}】不符，未連動任何格子。`);
+          return false;
+        }
+
+        showJsonStatus(
+          warnMsg ? "warn" : "ok",
+          `✓ 已連動 ${matchedKeys.length} 個表單格子${switchedNotice}，下方已同步更新預覽結果。${warnMsg}`
+        );
+        renderLiveResultPreview(currentEditorTable, collectFormPayloadSafe(currentEditorTable) || parsed);
+        return true;
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    function syncFormToJsonAndPreview() {
+      if (isSyncing) return;
+      isSyncing = true;
+      try {
+        const payload = collectFormPayload(currentEditorTable);
+        jsonTextarea.value = JSON.stringify(payload, null, 2);
+        renderLiveResultPreview(currentEditorTable, payload);
+        jsonSyncStatus.classList.add("hidden");
+      } catch (err) {
+        showJsonStatus("warn", `⚠ 表單內有未完成的 JSON 欄位：${err.message}`);
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    jsonTextarea.addEventListener("input", () => {
+      clearTimeout(jsonInputTimer);
+      jsonInputTimer = setTimeout(() => syncJsonToForm({ showAlertOnError: false }), 180);
+    });
+    jsonTextarea.addEventListener("paste", () => {
+      clearTimeout(jsonInputTimer);
+      setTimeout(() => syncJsonToForm({ showAlertOnError: false }), 0);
+    });
+
+    dynamicFieldsEl.addEventListener("input", syncFormToJsonAndPreview);
+    dynamicFieldsEl.addEventListener("change", syncFormToJsonAndPreview);
+
     // ---------------- 編輯器「調整目標資料表」切換事件 ----------------
     editorTableSel.addEventListener("change", () => {
       const nextTable = editorTableSel.value;
@@ -970,7 +1211,7 @@
       try {
         currentData = activeMode === "form"
           ? collectFormPayload(currentEditorTable)
-          : JSON.parse(jsonTextarea.value || "{}");
+          : parseLooseJSON(jsonTextarea.value || "{}");
       } catch (err) {
         alert(`目前內容格式有誤，請先修正後再切換目標資料表：${err.message}`);
         editorTableSel.value = currentEditorTable;
@@ -979,9 +1220,9 @@
 
       const mappedData = mapDataBetweenTables(currentData, currentEditorTable, nextTable);
       currentEditorTable = nextTable;
+      jsonSyncStatus.classList.add("hidden");
       renderFormForTable(nextTable, mappedData);
 
-      // 若為新增模式，同步更新上方瀏覽列表的資料表選擇
       if (!editingId) {
         sel.value = nextTable;
         recordsSearchEl.value = "";
@@ -1009,9 +1250,13 @@
       textarea.focus();
       textarea.setSelectionRange(nextPos, nextPos);
       updatePreview();
+      syncFormToJsonAndPreview();
     }
 
-    mdInput.addEventListener("input", updatePreview);
+    mdInput.addEventListener("input", () => {
+      updatePreview();
+      syncFormToJsonAndPreview();
+    });
     document.querySelectorAll("[data-md-snippet]").forEach((btn) => {
       btn.addEventListener("click", () => insertAtCursor(mdInput, btn.dataset.mdSnippet));
     });
@@ -1052,8 +1297,6 @@
       const caption = document.getElementById("photo-caption-input").value.trim() || "典藏照片";
       if (!url) return alert("請先上傳照片或手動輸入圖片網址。");
 
-      insertAtCursor(mdInput, `\n\n![${caption}](${url})\n*${caption}*\n\n`);
-
       if (currentEditorTable === "knowledge_posts" && document.getElementById("photo-add-gallery").checked) {
         const galleryField = dynamicFieldsEl.querySelector('[data-field="gallery_json"]');
         if (galleryField) {
@@ -1064,6 +1307,8 @@
           } catch {}
         }
       }
+
+      insertAtCursor(mdInput, `\n\n![${caption}](${url})\n*${caption}*\n\n`);
 
       document.getElementById("photo-url-input").value = "";
       document.getElementById("photo-caption-input").value = "";
@@ -1141,18 +1386,17 @@
 
         if (nextMode === "json") {
           try {
-            jsonTextarea.value = JSON.stringify(collectFormPayload(currentEditorTable), null, 2);
+            const payload = collectFormPayload(currentEditorTable);
+            jsonTextarea.value = JSON.stringify(payload, null, 2);
+            renderLiveResultPreview(currentEditorTable, payload);
+            jsonSyncStatus.classList.add("hidden");
           } catch (err) {
             return alert(err.message);
           }
           modeFormPanel.classList.add("hidden");
           modeJsonPanel.classList.remove("hidden");
         } else {
-          try {
-            renderFormForTable(currentEditorTable, JSON.parse(jsonTextarea.value));
-          } catch (err) {
-            return alert(`JSON 格式錯誤，無法切回表單模式：${err.message}`);
-          }
+          if (jsonTextarea.value.trim() && !syncJsonToForm({ showAlertOnError: true })) return;
           modeJsonPanel.classList.add("hidden");
           modeFormPanel.classList.remove("hidden");
         }
@@ -1196,6 +1440,7 @@
     });
     document.getElementById("btn-reset-template").addEventListener("click", () => {
       jsonTextarea.value = JSON.stringify(TEMPLATES[currentEditorTable], null, 2);
+      syncJsonToForm({ showAlertOnError: false });
     });
 
     // 底部快速上傳 ImgBB
@@ -1226,10 +1471,22 @@
       if (!sb) return (statusEl.textContent = "尚未設定 Supabase 連線，請先於 config/app.config.js 填入金鑰。");
 
       try {
+        if (activeMode === "json") {
+          clearTimeout(jsonInputTimer);
+          if (!syncJsonToForm({ showAlertOnError: false })) {
+            statusEl.textContent = "✕ 請先修正 JSON 格式或欄位名稱後再送出。";
+            return;
+          }
+        }
+
         const rawPayload = activeMode === "form"
           ? collectFormPayload(currentEditorTable)
-          : JSON.parse(jsonTextarea.value);
+          : parseLooseJSON(jsonTextarea.value);
         const payload = stripSystemFields(rawPayload, currentEditorTable);
+
+        if (Object.keys(payload).length === 0) {
+          throw new Error(`欄位與目標資料表【${TABLE_NAMES[currentEditorTable]}】完全不符，已攔截送出。`);
+        }
 
         // 情況 1：跨資料表搬移（先 INSERT 新表，成功後再 DELETE 舊表）
         if (editingId && editingSourceTable && currentEditorTable !== editingSourceTable) {
@@ -1249,11 +1506,12 @@
             return;
           }
 
+          const savedTable = currentEditorTable;
           statusEl.textContent = `✓ 已成功將「${editingLabel}」由【${fromName}】搬移至【${toName}】！`;
-          sel.value = currentEditorTable;
+          sel.value = savedTable;
           recordsSearchEl.value = "";
           populateCategoryFilter();
-          resetToCreateMode(currentEditorTable);
+          resetToCreateMode(savedTable);
           await loadExistingRecords();
           return;
         }
@@ -1269,11 +1527,14 @@
         }
 
         // 情況 3：新增資料（INSERT）
-        statusEl.textContent = `正在新增資料至【${TABLE_NAMES[currentEditorTable]}】...`;
-        const { error } = await sb.from(currentEditorTable).insert(payload);
+        const savedTable = currentEditorTable;
+        statusEl.textContent = `正在新增資料至【${TABLE_NAMES[savedTable]}】...`;
+        const { error } = await sb.from(savedTable).insert(payload);
         if (error) throw error;
-        statusEl.textContent = `✓ 已成功新增至【${TABLE_NAMES[currentEditorTable]}】！`;
-        resetToCreateMode(currentEditorTable);
+        statusEl.textContent = `✓ 已成功新增至【${TABLE_NAMES[savedTable]}】！`;
+        sel.value = savedTable;
+        populateCategoryFilter();
+        resetToCreateMode(savedTable);
         await loadExistingRecords();
       } catch (err) {
         statusEl.textContent = `✕ 操作失敗（請確認已登入管理員帳號）：${err.message}`;
