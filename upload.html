@@ -125,14 +125,16 @@
               </div>
             </div>
 
-            <!-- 工具抽屜 1：插入照片與描述照片（含進度條與成敗判定） -->
+            <!-- 工具抽屜 1：插入照片與描述照片（支援 ImgBB 上傳 + Google 雲端圖片載入） -->
             <div id="photo-tool-drawer" class="hidden saddle-stitch p-4 bg-[#FDFBF7] space-y-3">
               <div class="flex items-center justify-between">
-                <span class="font-mono-index text-xs text-[#F37021]">[INSERT PHOTO &amp; CAPTION]</span>
+                <span class="font-mono-index text-xs text-[#F37021]">[INSERT PHOTO &amp; CAPTION · ImgBB ／ Google Drive]</span>
                 <button type="button" id="close-photo-tool" class="text-xs text-[#6B5E54] hover:text-[#1C1917]">收合 ×</button>
               </div>
 
+              <!-- 方式 A：本機上傳至 ImgBB -->
               <div class="border border-dashed border-[#D6CBC0] bg-white p-3.5 space-y-2.5">
+                <div class="font-mono-index text-[11px] text-[#4A3728] font-semibold">方式 A｜從本機上傳照片至 ImgBB</div>
                 <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div class="flex items-center gap-2">
                     <label for="photo-file-input" class="btn-editorial px-3 py-1.5 cursor-pointer">1. 選擇照片檔案</label>
@@ -141,13 +143,27 @@
                   </div>
                   <button type="button" id="btn-photo-imgbb" class="btn-hermes px-3.5 py-1.5 text-xs">2. 上傳至 ImgBB</button>
                 </div>
-                <div id="photo-upload-feedback" class="hidden"></div>
               </div>
+
+              <!-- 方式 B：載入 Google 雲端硬碟圖片 -->
+              <div class="border border-dashed border-[#D6CBC0] bg-white p-3.5 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-1">
+                  <span class="font-mono-index text-[11px] text-[#4A3728] font-semibold">方式 B｜載入 Google 雲端硬碟圖片</span>
+                  <span class="text-[11px] text-[#6B5E54]">需將雲端圖片設為「知道連結的任何人 → 檢視者」</span>
+                </div>
+                <div class="flex flex-wrap sm:flex-nowrap gap-2 text-xs">
+                  <input type="text" id="photo-drive-input" placeholder="貼上 Google 雲端圖片分享連結（https://drive.google.com/file/d/...）或檔案 ID" class="flex-1 border border-[#E5DDD5] p-2 bg-[#FDFBF7] focus:outline-none focus:border-[#4A3728]" />
+                  <button type="button" id="btn-photo-drive-load" class="btn-editorial px-3.5 py-2 text-xs border-[#4A3728] text-[#4A3728] shrink-0">載入雲端圖片</button>
+                </div>
+              </div>
+
+              <!-- 共用進度與成敗回饋區 -->
+              <div id="photo-upload-feedback" class="hidden"></div>
 
               <div class="grid sm:grid-cols-2 gap-3 text-xs">
                 <div>
-                  <label class="block text-[#6B5E54] mb-1">圖片網址（上傳成功將自動填入，亦可手動貼上）</label>
-                  <input type="url" id="photo-url-input" placeholder="https://..." class="w-full border border-[#E5DDD5] p-2 bg-white focus:outline-none focus:border-[#4A3728]" />
+                  <label class="block text-[#6B5E54] mb-1">圖片網址（上傳或載入雲端圖後自動填入，亦可直接貼上）</label>
+                  <input type="url" id="photo-url-input" placeholder="https://... 或 Google 雲端圖片連結" class="w-full border border-[#E5DDD5] p-2 bg-white focus:outline-none focus:border-[#4A3728]" />
                 </div>
                 <div>
                   <label class="block text-[#6B5E54] mb-1">照片描述／圖說</label>
@@ -228,18 +244,26 @@
           <div id="live-result-preview-body" class="p-4 border border-[#E5DDD5] bg-[#FDFBF7]"></div>
         </div>
 
-        <!-- 底部快速圖床工具 + 提交按鈕 -->
+        <!-- 底部快速圖片工具（ImgBB + Google 雲端圖片） + 提交按鈕 -->
         <div class="space-y-3 pt-4 hairline-t">
-          <div class="p-3.5 bg-[#FAF7F2] border border-[#E5DDD5] space-y-2.5">
+          <div class="p-3.5 bg-[#FAF7F2] border border-[#E5DDD5] space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
               <div class="flex items-center gap-2">
-                <span class="font-mono-index text-[#4A3728] font-semibold">[快速圖床工具]</span>
-                <label for="imgbb-file" class="btn-editorial px-3 py-1 cursor-pointer bg-white">選擇圖片</label>
+                <span class="font-mono-index text-[#4A3728] font-semibold">[快速圖片工具]</span>
+                <label for="imgbb-file" class="btn-editorial px-3 py-1 cursor-pointer bg-white">選擇本機圖片</label>
                 <input type="file" id="imgbb-file" accept="image/*" class="hidden" />
                 <span id="quick-file-name" class="text-[#6B5E54] truncate max-w-[200px]">尚未選擇圖片</span>
               </div>
               <button type="button" id="btn-imgbb" class="btn-editorial px-3.5 py-1.5 bg-white">上傳 ImgBB 取得網址</button>
             </div>
+
+            <!-- Google 雲端硬碟圖片快速載入與轉換列 -->
+            <div class="pt-2.5 border-t border-[#E5DDD5] flex flex-wrap sm:flex-nowrap items-center gap-2 text-xs">
+              <span class="font-mono-index text-[#4A3728] font-semibold shrink-0">[Google 雲端圖片]</span>
+              <input type="text" id="quick-drive-input" placeholder="貼上 Google Drive 圖片分享連結或檔案 ID（需設為知道連結的任何人皆可檢視）" class="flex-1 min-w-[220px] border border-[#E5DDD5] px-2.5 py-1.5 bg-white focus:outline-none focus:border-[#4A3728]" />
+              <button type="button" id="btn-quick-drive" class="btn-editorial px-3.5 py-1.5 bg-white border-[#4A3728] text-[#4A3728] shrink-0">載入雲端圖片</button>
+            </div>
+
             <div id="quick-upload-feedback" class="hidden"></div>
           </div>
 
@@ -317,7 +341,7 @@
           { key: "journal", label: "期刊出處", type: "text" },
           { key: "doi_url", label: "DOI / 原文連結", type: "url" },
           { key: "tags", label: "重點標籤（以逗號分隔）", type: "array" },
-          { key: "cover_url", label: "封面圖片網址（選填）", type: "image_url", full: true }
+          { key: "cover_url", label: "封面圖片網址（選填 · 支援本機上傳與 Google 雲端圖片）", type: "image_url", full: true }
         ]
       },
       knowledge_posts: {
@@ -333,7 +357,7 @@
           { key: "category_id", label: "推廣主題大類別", type: "select", options: TAXONOMY.knowledge.map((c) => ({ value: c.id, label: `${c.code} ${c.label}` })) },
           { key: "subcategory", label: "子主題", type: "text" },
           { key: "title", label: "文章標題 *", type: "text", required: true, full: true },
-          { key: "cover_url", label: "封面圖片網址", type: "image_url", full: true },
+          { key: "cover_url", label: "封面圖片網址（支援本機上傳與 Google 雲端圖片）", type: "image_url", full: true },
           { key: "is_featured", label: "設為置頂精選文章", type: "checkbox" },
           { key: "gallery_json", label: "文末照片牆 JSON（可透過上方「插入照片」自動加入）", type: "json", full: true }
         ]
@@ -352,7 +376,7 @@
           { key: "category_id", label: "影音大類別", type: "select", options: TAXONOMY.videos.map((c) => ({ value: c.id, label: `${c.code} ${c.label}` })) },
           { key: "title", label: "影片標題 *", type: "text", required: true, full: true },
           { key: "video_url", label: "YouTube / Vimeo 網址 *", type: "url", required: true },
-          { key: "thumbnail_url", label: "縮圖網址（選填）", type: "image_url" },
+          { key: "thumbnail_url", label: "縮圖網址（選填 · 支援 Google 雲端圖片）", type: "image_url" },
           { key: "duration", label: "片長（如 12:30）", type: "text" }
         ]
       },
@@ -390,7 +414,7 @@
           { key: "name", label: "姓名 *", type: "text", required: true },
           { key: "role", label: "職稱／角色", type: "text" },
           { key: "sort_order", label: "排序權重（數字越小越前面）", type: "number" },
-          { key: "avatar_url", label: "頭像圖片網址（選填）", type: "image_url" },
+          { key: "avatar_url", label: "頭像圖片網址（選填 · 支援 Google 雲端圖片）", type: "image_url" },
           { key: "profile_url", label: "外部學術連結（選填）", type: "url" },
           { key: "specialties", label: "專長領域（以逗號分隔）", type: "array", full: true }
         ]
@@ -430,6 +454,253 @@
     let cachedRecords = [];
     let isSyncing = false;
     let jsonInputTimer = null;
+
+    // =========================================================================
+    // Google Drive 圖片網址解析、直連轉換與即時載入驗證工具
+    // =========================================================================
+    function extractGoogleDriveImageId(rawInput, { allowBareId = false } = {}) {
+      const text = String(rawInput || "").trim();
+      if (!text) return null;
+
+      if (allowBareId && /^[a-zA-Z0-9_-]{20,}$/.test(text)) {
+        return text;
+      }
+
+      if (!/^https?:\/\//i.test(text)) return null;
+
+      let urlObj;
+      try {
+        urlObj = new URL(text);
+      } catch {
+        return null;
+      }
+
+      const host = urlObj.hostname.toLowerCase();
+      const path = urlObj.pathname;
+
+      if (host === "lh3.googleusercontent.com") {
+        const m = path.match(/^\/d\/([a-zA-Z0-9_-]{10,})/);
+        return m ? m[1] : null;
+      }
+
+      if (host === "drive.google.com" || host === "www.drive.google.com") {
+        // 排除資料夾網址（非圖片檔案）
+        if (/\/folders\//.test(path)) return null;
+
+        const fileMatch = path.match(/\/file\/(?:u\/\d+\/)?d\/([a-zA-Z0-9_-]{10,})/);
+        if (fileMatch) return fileMatch[1];
+
+        const queryId = urlObj.searchParams.get("id");
+        if (queryId && /^[a-zA-Z0-9_-]{10,}$/.test(queryId)) return queryId;
+      }
+
+      return null;
+    }
+
+    function buildDriveImageInfo(fileId) {
+      return {
+        id: fileId,
+        primaryUrl: `https://drive.google.com/thumbnail?id=${fileId}&sz=w1600`,
+        fallbackUrl: `https://lh3.googleusercontent.com/d/${fileId}`,
+        viewUrl: `https://drive.google.com/file/d/${fileId}/view`
+      };
+    }
+
+    // 解析任意圖片網址，若為 Google Drive 連結則回傳直連主網址與備援網址
+    function resolveImageDisplay(rawUrl) {
+      const trimmed = String(rawUrl || "").trim();
+      if (!isSafeLink(trimmed)) return null;
+
+      const fileId = extractGoogleDriveImageId(trimmed);
+      if (fileId) {
+        const info = buildDriveImageInfo(fileId);
+        // 若本身已是 lh3 則以 lh3 為主、thumbnail 為輔，否則優先 thumbnail
+        const isLh3 = /^https?:\/\/lh3\.googleusercontent\.com\/d\//i.test(trimmed);
+        return {
+          src: isLh3 ? info.fallbackUrl : info.primaryUrl,
+          fallback: isLh3 ? info.primaryUrl : info.fallbackUrl,
+          isDrive: true,
+          driveInfo: info
+        };
+      }
+
+      return { src: trimmed, fallback: "", isDrive: false, driveInfo: null };
+    }
+
+    // 將原始 Google 雲端分享連結轉為全站皆可直接顯示的直連圖片網址
+    function normalizeDriveImageUrl(rawUrl) {
+      const trimmed = String(rawUrl || "").trim();
+      if (!trimmed) return "";
+      const fileId = extractGoogleDriveImageId(trimmed);
+      if (!fileId) return trimmed;
+      if (/^https?:\/\/(?:drive\.google\.com\/thumbnail\?|lh3\.googleusercontent\.com\/d\/)/i.test(trimmed)) {
+        return trimmed;
+      }
+      return buildDriveImageInfo(fileId).primaryUrl;
+    }
+
+    // 將 Markdown 內文中的圖片語法 ![alt](drive_url) 自動轉為直連圖片網址（不影響一般檔案連結）
+    function normalizeMarkdownDriveImages(md) {
+      return String(md || "").replace(
+        /!\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)/gi,
+        (match, alt, url) => {
+          const normalized = normalizeDriveImageUrl(url);
+          return normalized !== url ? `![${alt}](${normalized})` : match;
+        }
+      );
+    }
+
+    function probeImageLoad(url, timeoutMs = 9000) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.referrerPolicy = "no-referrer";
+        let settled = false;
+        const timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          reject(new Error("連線逾時"));
+        }, timeoutMs);
+
+        img.onload = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve({ url, width: img.naturalWidth, height: img.naturalHeight });
+        };
+        img.onerror = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          reject(new Error("圖片無法載入"));
+        };
+        img.src = url;
+      });
+    }
+
+    // 綁定容器內所有圖片的 Google 雲端雙重備援
+    function bindPreviewFallbacks(root) {
+      if (!root) return;
+      root.querySelectorAll("img[data-fallback-src]").forEach((img) => {
+        if (img.dataset.fallbackBound === "1") return;
+        img.dataset.fallbackBound = "1";
+        img.addEventListener("error", () => {
+          const fb = img.dataset.fallbackSrc;
+          if (fb && img.src !== fb) {
+            img.dataset.fallbackSrc = "";
+            img.src = fb;
+          } else if (img.dataset.hideParentOnFail === "1" && img.parentElement) {
+            img.parentElement.classList.add("hidden");
+            img.parentElement.classList.remove("flex");
+          } else if (img.dataset.hideSelfOnFail === "1") {
+            img.style.display = "none";
+          }
+        });
+      });
+    }
+
+    // 驗證並載入 Google 雲端圖片（顯示進度條、縮圖與明確成敗判定）
+    async function runGoogleDriveImageLoadWithUI({ rawInput, feedbackEl, triggerBtn, onSuccess, allowApplyToForm = false }) {
+      feedbackEl.classList.remove("hidden");
+
+      const fileId = extractGoogleDriveImageId(rawInput, { allowBareId: true });
+      if (!fileId) {
+        renderUploadError(
+          feedbackEl,
+          "無法辨識為 Google 雲端圖片連結。請貼上完整分享連結（例如 https://drive.google.com/file/d/檔案ID/view?usp=sharing）或檔案 ID（請確認不是資料夾連結）。"
+        );
+        return;
+      }
+
+      const info = buildDriveImageInfo(fileId);
+      const originalBtnText = triggerBtn ? triggerBtn.textContent : "";
+      if (triggerBtn) {
+        triggerBtn.disabled = true;
+        triggerBtn.classList.add("opacity-60", "cursor-not-allowed");
+        triggerBtn.textContent = "載入中...";
+      }
+
+      feedbackEl.innerHTML = `
+        <div class="p-2.5 bg-[#FAF7F2] border border-[#E5DDD5] space-y-1.5 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-mono-index text-[#4A3728] font-medium">正在驗證並載入 Google 雲端圖片（ID: ${escapeHTML(fileId.slice(0, 10))}...）</span>
+            <span class="font-mono-index text-[#F37021] font-semibold">檢查權限中</span>
+          </div>
+          <div class="w-full h-1.5 bg-[#E5DDD5] overflow-hidden">
+            <div class="h-full bg-[#F37021] animate-pulse w-2/3"></div>
+          </div>
+        </div>
+      `;
+
+      try {
+        let loaded;
+        try {
+          loaded = await probeImageLoad(info.primaryUrl);
+        } catch {
+          loaded = await probeImageLoad(info.fallbackUrl);
+        }
+
+        renderUploadSuccess(feedbackEl, loaded.url, {
+          badgeText: `✓ Google 雲端圖片載入成功（${loaded.width} × ${loaded.height} px）`,
+          sourceUrl: info.viewUrl,
+          allowApplyToForm
+        });
+        if (typeof onSuccess === "function") onSuccess(loaded.url);
+      } catch {
+        const safePrimary = escapeHTML(info.primaryUrl);
+        feedbackEl.innerHTML = `
+          <div class="p-2.5 bg-red-50 border border-red-300 space-y-2 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono-index text-red-800 font-semibold">✕ Google 雲端圖片載入失敗</span>
+              <button type="button" data-force-drive-url="${safePrimary}" class="px-2 py-0.5 bg-white border border-red-300 text-red-700 hover:bg-red-700 hover:text-white transition-colors font-mono-index text-[11px]">仍套用轉換網址</button>
+            </div>
+            <p class="text-red-700 leading-relaxed">
+              無法預覽此圖片，請先到 Google 雲端硬碟將該圖片的共用權限設為<strong>「知道連結的任何人 → 檢視者」</strong>，並確認該檔案為圖片格式後再重新載入。
+            </p>
+          </div>
+        `;
+
+        const forceBtn = feedbackEl.querySelector("[data-force-drive-url]");
+        if (forceBtn) {
+          forceBtn.addEventListener("click", () => {
+            renderUploadSuccess(feedbackEl, info.primaryUrl, {
+              badgeText: "⚠ 已套用 Google 雲端轉換網址（請確認已公開共用權限）",
+              sourceUrl: info.viewUrl,
+              allowApplyToForm
+            });
+            if (typeof onSuccess === "function") onSuccess(info.primaryUrl);
+          });
+        }
+      } finally {
+        if (triggerBtn) {
+          triggerBtn.disabled = false;
+          triggerBtn.classList.remove("opacity-60", "cursor-not-allowed");
+          triggerBtn.textContent = originalBtnText;
+        }
+      }
+    }
+
+    // 取得目前編輯表單中第一個圖片欄位（供底部快速工具「填入表單圖片欄」使用）
+    function getPrimaryImageFieldKey(table = currentEditorTable) {
+      const schema = SCHEMAS[table];
+      const imgField = schema?.fields?.find((f) => f.type === "image_url");
+      return imgField ? imgField.key : null;
+    }
+
+    function applyUrlToPrimaryImageField(url) {
+      const key = getPrimaryImageFieldKey(currentEditorTable);
+      if (!key) {
+        alert(`目前的資料表【${TABLE_NAMES[currentEditorTable]}】沒有專屬圖片欄位，請改用「複製網址」貼到內文中。`);
+        return false;
+      }
+      const urlInput = dynamicFieldsEl.querySelector(`[data-field="${key}"]`);
+      const previewWrap = dynamicFieldsEl.querySelector(`[data-inline-preview="${key}"]`);
+      if (!urlInput) return false;
+      urlInput.value = url;
+      updateInlinePreview(previewWrap, url);
+      syncFormToJsonAndPreview();
+      statusEl.textContent = `✓ 已將圖片網址套用至「${key}」欄位。`;
+      return true;
+    }
 
     // =========================================================================
     // JSON 解析、自動偵測資料表與即時結果預覽
@@ -535,21 +806,37 @@
       }
 
       const title = data.title || data.term_zh || data.name || "（尚未填入標題／名稱）";
-      const img = data.cover_url || data.thumbnail_url || data.avatar_url || "";
+      const rawImg = data.cover_url || data.thumbnail_url || data.avatar_url || "";
+      const resolvedImg = resolveImageDisplay(rawImg);
       const schema = SCHEMAS[table];
       const catVal = schema?.categoryKey ? data[schema.categoryKey] : "";
       const summary = data.summary || (schema?.mdKey ? String(data[schema.mdKey] || "").slice(0, 120) : "");
 
       previewBodyEl.innerHTML = `
         <div class="flex items-start gap-4 bg-white p-4 border border-[#E5DDD5]">
-          ${isSafeLink(img) ? `<img src="${escapeHTML(img)}" alt="預覽圖" class="w-24 h-16 object-cover border border-[#E5DDD5] shrink-0" onerror="this.style.display='none'" />` : ""}
+          ${
+            resolvedImg
+              ? `<img
+                  src="${escapeHTML(resolvedImg.src)}"
+                  ${resolvedImg.fallback ? `data-fallback-src="${escapeHTML(resolvedImg.fallback)}"` : ""}
+                  data-hide-self-on-fail="1"
+                  referrerpolicy="no-referrer"
+                  alt="預覽圖"
+                  class="w-24 h-16 object-cover border border-[#E5DDD5] bg-[#FAF7F2] shrink-0"
+                />`
+              : ""
+          }
           <div class="min-w-0 flex-1 space-y-1">
-            <div class="font-mono-index text-[11px] text-[#F37021]">${escapeHTML(catVal || "未指定大類別")}</div>
+            <div class="flex flex-wrap items-center gap-2 font-mono-index text-[11px]">
+              <span class="text-[#F37021]">${escapeHTML(catVal || "未指定大類別")}</span>
+              ${resolvedImg?.isDrive ? `<span class="px-1.5 py-0.5 bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px]">Google Drive 圖片</span>` : ""}
+            </div>
             <div class="font-serif-editorial text-lg text-[#1C1917] truncate">${escapeHTML(title)}</div>
             <div class="text-xs text-[#6B5E54] line-clamp-2">${escapeHTML(summary || "（尚無摘要或內文）")}</div>
           </div>
         </div>
       `;
+      bindPreviewFallbacks(previewBodyEl);
     }
 
     // =========================================================================
@@ -612,7 +899,7 @@
     // =========================================================================
     // 共用圖片上傳引擎（含檔案檢查、進度條、成敗明確判定、縮圖預覽）
     // =========================================================================
-    async function runImageUploadWithUI({ file, feedbackEl, triggerBtn, onSuccess }) {
+    async function runImageUploadWithUI({ file, feedbackEl, triggerBtn, onSuccess, allowApplyToForm = false }) {
       feedbackEl.classList.remove("hidden");
 
       if (!file) {
@@ -668,7 +955,7 @@
         }
 
         const cleanUrl = url.trim();
-        renderUploadSuccess(feedbackEl, cleanUrl);
+        renderUploadSuccess(feedbackEl, cleanUrl, { allowApplyToForm });
         if (typeof onSuccess === "function") onSuccess(cleanUrl);
       } catch (err) {
         clearInterval(timer);
@@ -682,24 +969,55 @@
       }
     }
 
-    function renderUploadSuccess(feedbackEl, url) {
+    function renderUploadSuccess(feedbackEl, url, options = {}) {
       const safeUrl = escapeHTML(url);
+      const badgeText = options.badgeText || "✓ 上傳成功（100%）";
+      const openUrl = escapeHTML(options.sourceUrl || url);
+      const openText = options.sourceUrl ? "開啟 Google 雲端原檔 ↗" : "開啟原圖檢查 ↗";
+      const resolved = resolveImageDisplay(url);
+      const canApply = Boolean(options.allowApplyToForm && getPrimaryImageFieldKey(currentEditorTable));
+
       feedbackEl.innerHTML = `
         <div class="p-2.5 bg-emerald-50 border border-emerald-300 space-y-2 text-xs">
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-mono-index text-emerald-800 font-semibold">✓ 上傳成功（100%）</span>
-            <button type="button" data-copy-url="${safeUrl}" class="px-2 py-0.5 bg-white border border-emerald-400 text-emerald-800 hover:bg-emerald-700 hover:text-white transition-colors font-mono-index text-[11px]">複製網址</button>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-mono-index text-emerald-800 font-semibold">${escapeHTML(badgeText)}</span>
+            <div class="flex items-center gap-1.5">
+              ${
+                canApply
+                  ? `<button type="button" data-apply-cover="${safeUrl}" class="px-2 py-0.5 bg-[#F37021] text-white hover:opacity-90 transition-opacity font-mono-index text-[11px]">套用至封面圖欄</button>`
+                  : ""
+              }
+              <button type="button" data-copy-url="${safeUrl}" class="px-2 py-0.5 bg-white border border-emerald-400 text-emerald-800 hover:bg-emerald-700 hover:text-white transition-colors font-mono-index text-[11px]">複製網址</button>
+            </div>
           </div>
           <div class="w-full h-1.5 bg-emerald-200"><div class="h-full bg-emerald-600 w-full"></div></div>
           <div class="flex items-center gap-3">
-            <img src="${safeUrl}" alt="上傳預覽" class="w-12 h-12 object-cover border border-emerald-200 bg-white shrink-0" />
+            <img
+              src="${escapeHTML(resolved?.src || url)}"
+              ${resolved?.fallback ? `data-fallback-src="${escapeHTML(resolved.fallback)}"` : ""}
+              referrerpolicy="no-referrer"
+              alt="圖片預覽"
+              class="w-14 h-12 object-cover border border-emerald-200 bg-white shrink-0"
+            />
             <div class="min-w-0 flex-1">
               <div class="font-mono-index text-[11px] text-emerald-900 truncate" title="${safeUrl}">${safeUrl}</div>
-              <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-emerald-700 underline">開啟原圖檢查 ↗</a>
+              <a href="${openUrl}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-emerald-700 underline">${openText}</a>
             </div>
           </div>
         </div>
       `;
+
+      bindPreviewFallbacks(feedbackEl);
+
+      const applyBtn = feedbackEl.querySelector("[data-apply-cover]");
+      if (applyBtn) {
+        applyBtn.addEventListener("click", () => {
+          if (applyUrlToPrimaryImageField(url)) {
+            applyBtn.textContent = "已套用 ✓";
+            setTimeout(() => (applyBtn.textContent = "套用至封面圖欄"), 1600);
+          }
+        });
+      }
 
       const copyBtn = feedbackEl.querySelector("[data-copy-url]");
       if (copyBtn) {
@@ -719,7 +1037,7 @@
       feedbackEl.innerHTML = `
         <div class="p-2.5 bg-red-50 border border-red-300 space-y-1.5 text-xs">
           <div class="flex items-center justify-between">
-            <span class="font-mono-index text-red-800 font-semibold">✕ 上傳失敗</span>
+            <span class="font-mono-index text-red-800 font-semibold">✕ 操作失敗</span>
             <span class="font-mono-index text-[11px] text-red-600">請檢查後重試</span>
           </div>
           <div class="w-full h-1.5 bg-red-200"><div class="h-full bg-red-600 w-full"></div></div>
@@ -730,12 +1048,21 @@
 
     function updateInlinePreview(previewWrap, url) {
       if (!previewWrap) return;
-      const trimmed = String(url || "").trim();
+      const resolved = resolveImageDisplay(url);
       const imgEl = previewWrap.querySelector("img");
-      if (isSafeLink(trimmed) && imgEl) {
-        imgEl.src = trimmed;
+      const labelEl = previewWrap.querySelector("[data-inline-preview-label]");
+      if (resolved && imgEl) {
+        imgEl.referrerPolicy = "no-referrer";
+        imgEl.dataset.fallbackSrc = resolved.fallback || "";
+        imgEl.dataset.fallbackBound = "";
+        imgEl.dataset.hideParentOnFail = "1";
+        imgEl.src = resolved.src;
+        if (labelEl) {
+          labelEl.textContent = resolved.isDrive ? "Google 雲端圖片預覽" : "目前圖片預覽";
+        }
         previewWrap.classList.remove("hidden");
         previewWrap.classList.add("flex");
+        bindPreviewFallbacks(previewWrap);
       } else {
         previewWrap.classList.add("hidden");
         previewWrap.classList.remove("flex");
@@ -758,6 +1085,37 @@
         if (record[k] !== undefined) clean[k] = record[k];
       });
       return clean;
+    }
+
+    // 送出寫入 Supabase 前，自動將圖片欄位與 Markdown 圖片語法中的原始 Google Drive 連結標準化為直連網址
+    function normalizePayloadDriveImages(payload, table = currentEditorTable) {
+      const out = structuredClone(payload);
+      const schema = SCHEMAS[table];
+      if (!schema) return out;
+
+      schema.fields.forEach((f) => {
+        if (f.type === "image_url" && typeof out[f.key] === "string" && out[f.key].trim()) {
+          out[f.key] = normalizeDriveImageUrl(out[f.key]);
+        }
+      });
+
+      if (schema.mdKey && typeof out[schema.mdKey] === "string") {
+        out[schema.mdKey] = normalizeMarkdownDriveImages(out[schema.mdKey]);
+      }
+
+      if (Array.isArray(out.gallery_json)) {
+        out.gallery_json = out.gallery_json.map((item) => {
+          if (!item || typeof item !== "object" || typeof item.url !== "string") return item;
+          const explicitType = String(item.type || "").toLowerCase();
+          // 若明確標記為檔案/PDF/簡報則保留原網址供前台內嵌預覽
+          if (["file", "pdf", "doc", "document", "slides", "sheet", "folder", "drive", "video", "audio"].includes(explicitType)) {
+            return item;
+          }
+          return { ...item, url: normalizeDriveImageUrl(item.url) };
+        });
+      }
+
+      return out;
     }
 
     function refreshStatusBanner() {
@@ -1017,21 +1375,42 @@
           }
           if (f.type === "image_url") {
             const safeVal = escapeHTML(String(val ?? ""));
-            const hasPreview = isSafeLink(val);
+            const resolved = resolveImageDisplay(val);
             return `
               <div class="${span} space-y-1.5" data-img-field-wrap="${f.key}">
                 <label class="block text-xs text-[#6B5E54]">${escapeHTML(f.label)}</label>
-                <div class="flex gap-2">
-                  <input type="url" data-field="${f.key}" data-type="url" value="${safeVal}" placeholder="https://... 或點擊右側直接上傳" class="flex-1 border border-[#E5DDD5] p-2 text-sm bg-white focus:outline-none focus:border-[#4A3728]" />
+                <div class="flex flex-wrap sm:flex-nowrap gap-2">
+                  <input type="url" data-field="${f.key}" data-type="url" value="${safeVal}" placeholder="https://... 或直接貼上 Google 雲端分享連結" class="flex-1 min-w-[200px] border border-[#E5DDD5] p-2 text-sm bg-white focus:outline-none focus:border-[#4A3728]" />
                   <label class="btn-editorial px-3 py-2 text-xs cursor-pointer shrink-0 flex items-center">
                     上傳圖片
                     <input type="file" accept="image/*" data-inline-upload="${f.key}" class="hidden" />
                   </label>
+                  <button type="button" data-inline-drive-toggle="${f.key}" class="btn-editorial px-3 py-2 text-xs border-[#4A3728] text-[#4A3728] shrink-0">
+                    Google 雲端
+                  </button>
+                </div>
+                <!-- Google 雲端圖片載入抽屜 -->
+                <div data-inline-drive-box="${f.key}" class="hidden p-2.5 bg-[#FDFBF7] border border-[#E5DDD5] space-y-1.5 text-xs">
+                  <div class="flex flex-wrap items-center justify-between gap-1 text-[11px] text-[#6B5E54]">
+                    <span class="font-mono-index text-[#4A3728] font-semibold">載入 Google 雲端硬碟圖片</span>
+                    <span>檔案共用需設為「知道連結的任何人 → 檢視者」</span>
+                  </div>
+                  <div class="flex flex-wrap sm:flex-nowrap gap-2">
+                    <input type="text" data-inline-drive-input="${f.key}" placeholder="貼上 Google Drive 圖片分享連結或檔案 ID..." class="flex-1 border border-[#D6CBC0] px-2.5 py-1.5 bg-white focus:outline-none focus:border-[#4A3728]" />
+                    <button type="button" data-inline-drive-load="${f.key}" class="btn-hermes px-3 py-1.5 text-xs shrink-0">載入並驗證</button>
+                  </div>
                 </div>
                 <div data-inline-feedback="${f.key}" class="hidden"></div>
-                <div data-inline-preview="${f.key}" class="${hasPreview ? "flex" : "hidden"} items-center gap-3 pt-1">
-                  <img src="${hasPreview ? safeVal : ""}" alt="目前圖片預覽" class="w-20 h-14 object-cover border border-[#E5DDD5] bg-white shrink-0" onerror="this.parentElement.classList.add('hidden')" />
-                  <span class="text-[11px] text-[#6B5E54] font-mono-index truncate">目前圖片預覽</span>
+                <div data-inline-preview="${f.key}" class="${resolved ? "flex" : "hidden"} items-center gap-3 pt-1">
+                  <img
+                    src="${resolved ? escapeHTML(resolved.src) : ""}"
+                    ${resolved?.fallback ? `data-fallback-src="${escapeHTML(resolved.fallback)}"` : ""}
+                    data-hide-parent-on-fail="1"
+                    referrerpolicy="no-referrer"
+                    alt="目前圖片預覽"
+                    class="w-20 h-14 object-cover border border-[#E5DDD5] bg-[#FAF7F2] shrink-0"
+                  />
+                  <span data-inline-preview-label class="text-[11px] text-[#6B5E54] font-mono-index truncate">${resolved?.isDrive ? "Google 雲端圖片預覽" : "目前圖片預覽"}</span>
                 </div>
               </div>`;
           }
@@ -1044,15 +1423,43 @@
         })
         .join("");
 
+      bindPreviewFallbacks(dynamicFieldsEl);
+
       dynamicFieldsEl.querySelectorAll("[data-img-field-wrap]").forEach((wrap) => {
         const key = wrap.dataset.imgFieldWrap;
         const urlInput = wrap.querySelector(`[data-field="${key}"]`);
         const previewWrap = wrap.querySelector(`[data-inline-preview="${key}"]`);
         const feedbackEl = wrap.querySelector(`[data-inline-feedback="${key}"]`);
         const fileInput = wrap.querySelector(`[data-inline-upload="${key}"]`);
+        const driveToggleBtn = wrap.querySelector(`[data-inline-drive-toggle="${key}"]`);
+        const driveBox = wrap.querySelector(`[data-inline-drive-box="${key}"]`);
+        const driveInput = wrap.querySelector(`[data-inline-drive-input="${key}"]`);
+        const driveLoadBtn = wrap.querySelector(`[data-inline-drive-load="${key}"]`);
+
+        const applyVerifiedDriveUrl = (workingUrl) => {
+          urlInput.value = workingUrl;
+          updateInlinePreview(previewWrap, workingUrl);
+          syncFormToJsonAndPreview();
+          if (driveBox) driveBox.classList.add("hidden");
+        };
 
         if (urlInput && previewWrap) {
           urlInput.addEventListener("input", () => updateInlinePreview(previewWrap, urlInput.value));
+
+          // 直接貼上 Google 雲端分享連結時自動偵測、轉換並驗證載入
+          urlInput.addEventListener("paste", () => {
+            setTimeout(() => {
+              const raw = urlInput.value.trim();
+              if (extractGoogleDriveImageId(raw) && !/^https?:\/\/(?:drive\.google\.com\/thumbnail\?|lh3\.googleusercontent\.com\/d\/)/i.test(raw)) {
+                runGoogleDriveImageLoadWithUI({
+                  rawInput: raw,
+                  feedbackEl,
+                  triggerBtn: driveToggleBtn,
+                  onSuccess: applyVerifiedDriveUrl
+                });
+              }
+            }, 0);
+          });
         }
 
         if (fileInput && urlInput && feedbackEl) {
@@ -1069,6 +1476,46 @@
               }
             });
             fileInput.value = "";
+          });
+        }
+
+        if (driveToggleBtn && driveBox && driveInput && driveLoadBtn) {
+          driveToggleBtn.addEventListener("click", () => {
+            const currentVal = urlInput.value.trim();
+            // 若輸入框內已有 Google 雲端連結且抽屜未展開，直接驗證載入；否則展開輸入框
+            if (driveBox.classList.contains("hidden") && extractGoogleDriveImageId(currentVal)) {
+              runGoogleDriveImageLoadWithUI({
+                rawInput: currentVal,
+                feedbackEl,
+                triggerBtn: driveToggleBtn,
+                onSuccess: applyVerifiedDriveUrl
+              });
+              return;
+            }
+            driveBox.classList.toggle("hidden");
+            if (!driveBox.classList.contains("hidden")) {
+              driveInput.focus();
+            }
+          });
+
+          const triggerDriveLoad = () => {
+            runGoogleDriveImageLoadWithUI({
+              rawInput: driveInput.value,
+              feedbackEl,
+              triggerBtn: driveLoadBtn,
+              onSuccess: (workingUrl) => {
+                driveInput.value = "";
+                applyVerifiedDriveUrl(workingUrl);
+              }
+            });
+          };
+
+          driveLoadBtn.addEventListener("click", triggerDriveLoad);
+          driveInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              triggerDriveLoad();
+            }
           });
         }
       });
@@ -1252,12 +1699,24 @@
       statusEl.textContent = `已將編輯區切換為目標資料表【${TABLE_NAMES[nextTable]}】，並自動對應相容欄位。`;
     });
 
-    // ---------------- 即時預覽與游標插入工具 ----------------
+    // ---------------- 即時預覽（支援 Google 雲端圖片自動渲染）與游標插入工具 ----------------
     function updatePreview() {
       const raw = mdInput.value.trim();
-      mdPreview.innerHTML = raw
-        ? renderMarkdown(raw)
-        : `<p class="text-xs text-[#6B5E54]">即時預覽區：輸入內容後將自動渲染 Markdown、LaTeX 公式、照片與表格。</p>`;
+      if (!raw) {
+        mdPreview.innerHTML = `<p class="text-xs text-[#6B5E54]">即時預覽區：輸入內容後將自動渲染 Markdown、LaTeX 公式、照片與表格。</p>`;
+        return;
+      }
+      mdPreview.innerHTML = renderMarkdown(normalizeMarkdownDriveImages(raw));
+      mdPreview.querySelectorAll("img").forEach((img) => {
+        const resolved = resolveImageDisplay(img.getAttribute("src") || "");
+        if (!resolved) return;
+        img.setAttribute("referrerpolicy", "no-referrer");
+        if (resolved.isDrive) {
+          img.src = resolved.src;
+          if (resolved.fallback) img.dataset.fallbackSrc = resolved.fallback;
+        }
+      });
+      bindPreviewFallbacks(mdPreview);
     }
 
     function insertAtCursor(textarea, snippet) {
@@ -1279,12 +1738,15 @@
       btn.addEventListener("click", () => insertAtCursor(mdInput, btn.dataset.mdSnippet));
     });
 
-    // ---------------- 插入照片與描述照片 ----------------
+    // ---------------- 插入照片與描述照片（ImgBB + Google 雲端圖片） ----------------
     const photoDrawer = document.getElementById("photo-tool-drawer");
     const photoFileInput = document.getElementById("photo-file-input");
     const photoFileNameEl = document.getElementById("photo-file-name");
     const photoFeedbackEl = document.getElementById("photo-upload-feedback");
     const btnPhotoImgbb = document.getElementById("btn-photo-imgbb");
+    const photoDriveInput = document.getElementById("photo-drive-input");
+    const btnPhotoDriveLoad = document.getElementById("btn-photo-drive-load");
+    const photoUrlInput = document.getElementById("photo-url-input");
 
     document.getElementById("btn-toggle-photo-tool").addEventListener("click", () => {
       photoDrawer.classList.toggle("hidden");
@@ -1305,15 +1767,52 @@
         feedbackEl: photoFeedbackEl,
         triggerBtn: btnPhotoImgbb,
         onSuccess: (url) => {
-          document.getElementById("photo-url-input").value = url;
+          photoUrlInput.value = url;
         }
       });
     });
 
+    const loadPhotoFromDrive = () => {
+      runGoogleDriveImageLoadWithUI({
+        rawInput: photoDriveInput.value,
+        feedbackEl: photoFeedbackEl,
+        triggerBtn: btnPhotoDriveLoad,
+        onSuccess: (url) => {
+          photoUrlInput.value = url;
+        }
+      });
+    };
+
+    btnPhotoDriveLoad.addEventListener("click", loadPhotoFromDrive);
+    photoDriveInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        loadPhotoFromDrive();
+      }
+    });
+
+    // 若使用者直接將 Google 雲端分享連結貼入下方「圖片網址」格，也自動觸發驗證與轉換
+    photoUrlInput.addEventListener("paste", () => {
+      setTimeout(() => {
+        const raw = photoUrlInput.value.trim();
+        if (extractGoogleDriveImageId(raw) && !/^https?:\/\/(?:drive\.google\.com\/thumbnail\?|lh3\.googleusercontent\.com\/d\/)/i.test(raw)) {
+          runGoogleDriveImageLoadWithUI({
+            rawInput: raw,
+            feedbackEl: photoFeedbackEl,
+            triggerBtn: btnPhotoDriveLoad,
+            onSuccess: (url) => {
+              photoUrlInput.value = url;
+            }
+          });
+        }
+      }, 0);
+    });
+
     document.getElementById("btn-insert-photo").addEventListener("click", () => {
-      const url = document.getElementById("photo-url-input").value.trim();
+      const rawUrl = photoUrlInput.value.trim();
+      const url = normalizeDriveImageUrl(rawUrl);
       const caption = document.getElementById("photo-caption-input").value.trim() || "典藏照片";
-      if (!url) return alert("請先上傳照片或手動輸入圖片網址。");
+      if (!url) return alert("請先上傳照片、載入 Google 雲端圖片或手動輸入圖片網址。");
 
       if (currentEditorTable === "knowledge_posts" && document.getElementById("photo-add-gallery").checked) {
         const galleryField = dynamicFieldsEl.querySelector('[data-field="gallery_json"]');
@@ -1328,7 +1827,8 @@
 
       insertAtCursor(mdInput, `\n\n![${caption}](${url})\n*${caption}*\n\n`);
 
-      document.getElementById("photo-url-input").value = "";
+      photoUrlInput.value = "";
+      photoDriveInput.value = "";
       document.getElementById("photo-caption-input").value = "";
       photoFileInput.value = "";
       photoFileNameEl.textContent = "尚未選擇檔案（支援 JPG / PNG / WebP，上限 10MB）";
@@ -1461,11 +1961,13 @@
       syncJsonToForm({ showAlertOnError: false });
     });
 
-    // 底部快速上傳 ImgBB
+    // 底部快速圖片工具：ImgBB 本機上傳 + Google 雲端圖片載入
     const quickFileInput = document.getElementById("imgbb-file");
     const quickFileNameEl = document.getElementById("quick-file-name");
     const quickFeedbackEl = document.getElementById("quick-upload-feedback");
     const btnQuickImgbb = document.getElementById("btn-imgbb");
+    const quickDriveInput = document.getElementById("quick-drive-input");
+    const btnQuickDrive = document.getElementById("btn-quick-drive");
 
     quickFileInput.addEventListener("change", () => {
       const file = quickFileInput.files?.[0];
@@ -1478,11 +1980,29 @@
       runImageUploadWithUI({
         file,
         feedbackEl: quickFeedbackEl,
-        triggerBtn: btnQuickImgbb
+        triggerBtn: btnQuickImgbb,
+        allowApplyToForm: true
       });
     });
 
-    // 送出表單（自動判斷 INSERT、UPDATE 或跨資料表 MOVE）
+    const loadQuickDriveImage = () => {
+      runGoogleDriveImageLoadWithUI({
+        rawInput: quickDriveInput.value,
+        feedbackEl: quickFeedbackEl,
+        triggerBtn: btnQuickDrive,
+        allowApplyToForm: true
+      });
+    };
+
+    btnQuickDrive.addEventListener("click", loadQuickDriveImage);
+    quickDriveInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        loadQuickDriveImage();
+      }
+    });
+
+    // 送出表單（自動標準化 Google 雲端圖片網址，並判斷 INSERT、UPDATE 或跨資料表 MOVE）
     document.getElementById("dynamic-upload-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const sb = getSupabase();
@@ -1500,7 +2020,8 @@
         const rawPayload = activeMode === "form"
           ? collectFormPayload(currentEditorTable)
           : parseLooseJSON(jsonTextarea.value);
-        const payload = stripSystemFields(rawPayload, currentEditorTable);
+        const strippedPayload = stripSystemFields(rawPayload, currentEditorTable);
+        const payload = normalizePayloadDriveImages(strippedPayload, currentEditorTable);
 
         if (Object.keys(payload).length === 0) {
           throw new Error(`欄位與目標資料表【${TABLE_NAMES[currentEditorTable]}】完全不符，已攔截送出。`);
