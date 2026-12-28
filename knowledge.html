@@ -24,10 +24,19 @@
     </div>
 
     <div class="grid lg:grid-cols-4 gap-8">
+      <!-- 左側大分類側邊欄（全程保留） -->
       <div id="knowledge-sidebar" class="lg:col-span-1"></div>
-      <div class="lg:col-span-3 space-y-6">
-        <div id="knowledge-filter"></div>
-        <div id="knowledge-list" class="space-y-8"></div>
+
+      <!-- 右側內容區：列表網格與單篇全文同頁切換 -->
+      <div id="knowledge-stage" class="lg:col-span-3">
+        <!-- 視圖 A：搜尋列 + 卡片網格 -->
+        <div id="knowledge-list-view" class="space-y-6">
+          <div id="knowledge-filter"></div>
+          <div id="knowledge-list" class="grid sm:grid-cols-2 xl:grid-cols-3 gap-6"></div>
+        </div>
+
+        <!-- 視圖 B：同頁全文閱讀區 -->
+        <div id="knowledge-detail-view" class="hidden space-y-6"></div>
       </div>
     </div>
   </main>
@@ -46,75 +55,274 @@
     import { escapeHTML, isSafeHttpUrl } from "./modules/sanitizer.module.js";
 
     const state = { categoryId: "ALL", search: "" };
+    let currentPosts = [];
+    let activePostIndex = -1;
 
+    const listViewEl = document.getElementById("knowledge-list-view");
+    const listEl = document.getElementById("knowledge-list");
+    const detailViewEl = document.getElementById("knowledge-detail-view");
+    const stageEl = document.getElementById("knowledge-stage");
+
+    // 依序取得卡片封面圖：cover_url -> gallery_json 第一張 -> 內文第一張圖片
+    function extractCardImage(post) {
+      if (isSafeHttpUrl(post.cover_url)) return post.cover_url;
+      const gallery = Array.isArray(post.gallery_json) ? post.gallery_json : [];
+      const firstGallery = gallery.find((img) => isSafeHttpUrl(img?.url));
+      if (firstGallery) return firstGallery.url;
+      const mdImgMatch = String(post.content_md || "").match(/!\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/i);
+      if (mdImgMatch && isSafeHttpUrl(mdImgMatch[1])) return mdImgMatch[1];
+      return "";
+    }
+
+    // 從 summary 或 content_md 擷取乾淨的純文字摘要
+    function extractSummary(post) {
+      if (post.summary && String(post.summary).trim()) {
+        return String(post.summary).trim();
+      }
+      const plain = String(post.content_md || "")
+        .replace(/```[\s\S]*?```/g, " ")
+        .replace(/!\[[^\]]*\]\([^)]+\)/g, " ")
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+        .replace(/\$\$[\s\S]*?\$\$/g, " ")
+        .replace(/\$([^$]+)\$/g, "$1")
+        .replace(/^#{1,6}\s+/gm, "")
+        .replace(/^>\s?/gm, "")
+        .replace(/[*_~`>|]/g, " ")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      if (!plain) return "點擊卡片閱讀完整衛教專欄與圖文說明。";
+      return plain.length > 130 ? `${plain.slice(0, 130)}…` : plain;
+    }
+
+    // 返回卡片列表視圖
+    function showListView() {
+      activePostIndex = -1;
+      detailViewEl.classList.add("hidden");
+      detailViewEl.innerHTML = "";
+      listViewEl.classList.remove("hidden");
+    }
+
+    // 在同一頁右側展開完整內文
+    function openPostDetail(index) {
+      const post = currentPosts[index];
+      if (!post) return;
+      activePostIndex = index;
+
+      const cat = getCategoryById("knowledge", post.category_id);
+      const gallery = (Array.isArray(post.gallery_json) ? post.gallery_json : []).filter((img) =>
+        isSafeHttpUrl(img?.url)
+      );
+      const prevPost = index > 0 ? currentPosts[index - 1] : null;
+      const nextPost = index < currentPosts.length - 1 ? currentPosts[index + 1] : null;
+
+      detailViewEl.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <button type="button" data-back-list class="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-mono-index border border-[#D6CBC0] bg-white text-[#4A3728] hover:border-[#4A3728] hover:bg-[#FAF7F2] transition-colors">
+            ← 返回文章列表
+          </button>
+          <span class="font-mono-index text-xs text-[#6B5E54]">
+            ${index + 1} / ${currentPosts.length}
+          </span>
+        </div>
+
+        <article class="hairline-box bg-white overflow-hidden">
+          ${
+            isSafeHttpUrl(post.cover_url)
+              ? `<img src="${escapeHTML(post.cover_url)}" alt="${escapeHTML(post.title)}" class="w-full max-h-[420px] object-cover hairline-b" />`
+              : ""
+          }
+          <div class="p-6 md:p-8">
+            <div class="flex flex-wrap items-center gap-2 font-mono-index text-xs mb-3">
+              ${post.is_featured ? `<span class="px-2 py-0.5 bg-[#F37021] text-white">FEATURED</span>` : ""}
+              <span class="px-2 py-0.5 bg-[#EFEAE2] text-[#4A3728]">${escapeHTML(cat?.code || post.category_id)} · ${escapeHTML(post.subcategory || cat?.label || "")}</span>
+            </div>
+
+            <h2 class="font-serif-editorial text-2xl md:text-3xl text-[#1C1917] leading-snug mb-6">${escapeHTML(post.title)}</h2>
+
+            <div class="editorial-prose text-sm leading-relaxed">${renderMarkdown(post.content_md || "")}</div>
+
+            ${
+              gallery.length
+                ? `<div class="mt-8 pt-6 hairline-t">
+                    <p class="font-mono-index text-xs text-[#6B5E54] mb-4">[GALLERY · 相關圖輯]</p>
+                    <div class="grid sm:grid-cols-2 gap-4">
+                      ${gallery
+                        .map(
+                          (img) => `
+                        <figure class="hairline-box p-2 bg-[#FDFBF7]">
+                          <img src="${escapeHTML(img.url)}" loading="lazy" alt="${escapeHTML(img.caption || "")}" class="w-full h-48 object-cover" />
+                          ${
+                            img.caption
+                              ? `<figcaption class="text-xs text-[#6B5E54] mt-2 px-1">${escapeHTML(img.caption)}</figcaption>`
+                              : ""
+                          }
+                        </figure>
+                      `
+                        )
+                        .join("")}
+                    </div>
+                  </div>`
+                : ""
+            }
+
+            <div class="mt-8 pt-5 hairline-t">${renderShareBar({ title: post.title })}</div>
+          </div>
+        </article>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <button type="button" data-back-list class="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-mono-index border border-[#D6CBC0] bg-white text-[#4A3728] hover:border-[#4A3728] hover:bg-[#FAF7F2] transition-colors">
+            ← 返回文章列表
+          </button>
+          <div class="flex flex-wrap gap-2">
+            ${
+              prevPost
+                ? `<button type="button" data-nav-index="${index - 1}" class="px-3.5 py-2 text-xs border border-[#E5DDD5] bg-white text-[#4A3728] hover:border-[#4A3728] transition-colors max-w-[220px] truncate" title="${escapeHTML(prevPost.title)}">
+                    ← 上一篇：${escapeHTML(prevPost.title)}
+                  </button>`
+                : ""
+            }
+            ${
+              nextPost
+                ? `<button type="button" data-nav-index="${index + 1}" class="px-3.5 py-2 text-xs border border-[#E5DDD5] bg-white text-[#4A3728] hover:border-[#4A3728] transition-colors max-w-[220px] truncate" title="${escapeHTML(nextPost.title)}">
+                    下一篇：${escapeHTML(nextPost.title)} →
+                  </button>`
+                : ""
+            }
+          </div>
+        </div>
+      `;
+
+      listViewEl.classList.add("hidden");
+      detailViewEl.classList.remove("hidden");
+
+      bindShareBars(detailViewEl);
+
+      detailViewEl.querySelectorAll("[data-back-list]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          showListView();
+          stageEl.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      });
+
+      detailViewEl.querySelectorAll("[data-nav-index]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          openPostDetail(Number(btn.dataset.navIndex));
+        });
+      });
+
+      stageEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    // 側邊欄大分類（點擊時同步切回列表）
     document.getElementById("knowledge-sidebar").appendChild(
       renderCategorySidebar({
         title: "推廣主題",
         items: TAXONOMY.knowledge,
         onSelect: (id) => {
           state.categoryId = id;
+          showListView();
           loadPosts();
         }
       })
     );
 
+    // 關鍵字篩選列
     mountFilterBar(document.getElementById("knowledge-filter"), {
       placeholder: "搜尋衛教文章標題或關鍵字...",
       onChange: ({ search }) => {
         state.search = search;
+        showListView();
         loadPosts();
       }
     });
 
+    // 載入並渲染卡片網格
     async function loadPosts() {
-      const el = document.getElementById("knowledge-list");
       const { data } = await fetchKnowledgePosts(state);
-      if (!data.length) {
-        el.innerHTML = `<div class="hairline-box p-8 text-center text-sm text-[#6B5E54]">目前尚無符合條件的衛教專欄文章。</div>`;
+      currentPosts = Array.isArray(data) ? data : [];
+
+      if (!currentPosts.length) {
+        listEl.innerHTML = `<div class="sm:col-span-2 xl:col-span-3 hairline-box bg-white p-8 text-center text-sm text-[#6B5E54]">目前尚無符合條件的衛教專欄文章。</div>`;
         return;
       }
 
-      el.innerHTML = data
-        .map((post) => {
+      listEl.innerHTML = currentPosts
+        .map((post, idx) => {
           const cat = getCategoryById("knowledge", post.category_id);
-          const gallery = Array.isArray(post.gallery_json) ? post.gallery_json : [];
-          return `
-          <article class="hairline-box bg-white overflow-hidden">
-            ${isSafeHttpUrl(post.cover_url) ? `<img src="${post.cover_url}" loading="lazy" alt="${escapeHTML(post.title)}" class="w-full h-64 object-cover hairline-b" />` : ""}
-            <div class="p-6 md:p-8">
-              <div class="flex flex-wrap items-center gap-2 font-mono-index text-xs mb-3">
-                ${post.is_featured ? `<span class="px-2 py-0.5 bg-[#F37021] text-white">FEATURED</span>` : ""}
-                <span class="px-2 py-0.5 bg-[#EFEAE2] text-[#4A3728]">${cat?.code || post.category_id} · ${escapeHTML(post.subcategory || cat?.label || "")}</span>
-              </div>
-              <h2 class="font-serif-editorial text-2xl text-[#1C1917] mb-4">${escapeHTML(post.title)}</h2>
-              <div class="editorial-prose text-sm">${renderMarkdown(post.content_md || "")}</div>
+          const cardImg = extractCardImage(post);
+          const summary = extractSummary(post);
+          const catCode = cat?.code || post.category_id || "EDU";
+          const catText = post.subcategory || cat?.label || "";
+          const galleryCount = Array.isArray(post.gallery_json) ? post.gallery_json.length : 0;
 
+          return `
+          <article
+            role="button"
+            tabindex="0"
+            data-post-index="${idx}"
+            class="hairline-box bg-white overflow-hidden flex flex-col cursor-pointer group hover:border-[#4A3728] hover:shadow-sm transition-all focus:outline-none focus:ring-1 focus:ring-[#F37021]"
+          >
+            <!-- 固定比例圖片區 -->
+            <div class="relative aspect-[16/10] w-full overflow-hidden bg-[#FAF7F2] hairline-b">
               ${
-                gallery.length
-                  ? `<div class="mt-6 grid sm:grid-cols-2 gap-4">
-                      ${gallery
-                        .map(
-                          (img) => `
-                        <figure class="hairline-box p-2 bg-[#FDFBF7]">
-                          <img src="${img.url}" loading="lazy" alt="${escapeHTML(img.caption || "")}" class="w-full h-44 object-cover" />
-                          <figcaption class="text-xs text-[#6B5E54] mt-2 px-1">${escapeHTML(img.caption || "")}</figcaption>
-                        </figure>
-                      `
-                        )
-                        .join("")}
+                cardImg
+                  ? `<img src="${escapeHTML(cardImg)}" loading="lazy" alt="${escapeHTML(post.title)}" class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300" />`
+                  : `<div class="w-full h-full flex flex-col items-center justify-center p-5 text-center bg-gradient-to-br from-[#FAF7F2] to-[#EFEAE2]">
+                      <span class="font-mono-index text-xs tracking-widest text-[#F37021]">${escapeHTML(catCode)}</span>
+                      <span class="font-serif-editorial text-sm text-[#6B5E54] mt-1">${escapeHTML(cat?.label || "衛教專欄")}</span>
                     </div>`
+              }
+              ${
+                post.is_featured
+                  ? `<span class="absolute top-3 left-3 px-2 py-0.5 bg-[#F37021] text-white font-mono-index text-[10px] tracking-wider shadow-sm">FEATURED</span>`
                   : ""
               }
+            </div>
 
-              <div class="mt-6 pt-4 hairline-t">${renderShareBar({ title: post.title })}</div>
+            <!-- 卡片文字區：分類、標題與摘要 -->
+            <div class="p-5 flex flex-col flex-1">
+              <div class="font-mono-index text-[11px] mb-2.5">
+                <span class="inline-block px-2 py-0.5 bg-[#EFEAE2] text-[#4A3728]">${escapeHTML(catCode)} · ${escapeHTML(catText)}</span>
+              </div>
+
+              <h2 class="font-serif-editorial text-lg text-[#1C1917] leading-snug mb-2.5 line-clamp-2 group-hover:text-[#F37021] transition-colors">
+                ${escapeHTML(post.title)}
+              </h2>
+
+              <p class="text-xs text-[#6B5E54] leading-relaxed line-clamp-3 flex-1">
+                ${escapeHTML(summary)}
+              </p>
+
+              <div class="mt-4 pt-3 hairline-t flex items-center justify-between font-mono-index text-[11px]">
+                <span class="text-[#6B5E54]">${galleryCount ? `含 ${galleryCount} 張圖輯` : "衛教專欄"}</span>
+                <span class="text-[#F37021] group-hover:translate-x-0.5 transition-transform">閱讀全文 →</span>
+              </div>
             </div>
           </article>
         `;
         })
         .join("");
 
-      bindShareBars(el);
+      listEl.querySelectorAll("[data-post-index]").forEach((card) => {
+        const idx = Number(card.dataset.postIndex);
+        card.addEventListener("click", () => openPostDetail(idx));
+        card.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openPostDetail(idx);
+          }
+        });
+      });
     }
+
+    // 在全文檢視時按 ESC 快速返回卡片列表
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && activePostIndex !== -1) {
+        showListView();
+      }
+    });
 
     mountNavbar();
     mountFooter();
