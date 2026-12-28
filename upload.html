@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" href="data:," />
   <title>單篇內容管理（新增／修改／刪除）｜失智症知識典藏平台</title>
-  <script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"></script>
-  <link rel="stylesheet" href="[https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@500;600;700&family=Playfair+Display:wght@500;600;700&display=swap](https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@500;600;700&family=Playfair+Display:wght@500;600;700&display=swap)" />
-  <link rel="stylesheet" href="[https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css](https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css)" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
   <link rel="stylesheet" href="styles/editorial.css" />
-  <script src="[https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2](https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2)"></script>
-  <script src="[https://cdn.jsdelivr.net/npm/marked/marked.min.js](https://cdn.jsdelivr.net/npm/marked/marked.min.js)"></script>
-  <script src="[https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js](https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js)"></script>
-  <script src="[https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js](https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js)"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
 </head>
 <body>
   <div id="site-navbar"></div>
@@ -695,7 +695,7 @@
             <img src="${safeUrl}" alt="上傳預覽" class="w-12 h-12 object-cover border border-emerald-200 bg-white shrink-0" />
             <div class="min-w-0 flex-1">
               <div class="font-mono-index text-[11px] text-emerald-900 truncate" title="${safeUrl}">${safeUrl}</div>
-              <a href="${safeUrl}" target="_blank" rel="noopener" class="text-[11px] text-emerald-700 underline">開啟原圖檢查 ↗</a>
+              <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-emerald-700 underline">開啟原圖檢查 ↗</a>
             </div>
           </div>
         </div>
@@ -728,6 +728,20 @@
       `;
     }
 
+    function updateInlinePreview(previewWrap, url) {
+      if (!previewWrap) return;
+      const trimmed = String(url || "").trim();
+      const imgEl = previewWrap.querySelector("img");
+      if (isSafeLink(trimmed) && imgEl) {
+        imgEl.src = trimmed;
+        previewWrap.classList.remove("hidden");
+        previewWrap.classList.add("flex");
+      } else {
+        previewWrap.classList.add("hidden");
+        previewWrap.classList.remove("flex");
+      }
+    }
+
     // ---------------- 大類別篩選器同步 ----------------
     function populateCategoryFilter() {
       const schema = SCHEMAS[sel.value];
@@ -747,7 +761,7 @@
     }
 
     function refreshStatusBanner() {
-      const isMigrating = Boolean(editingId && editingSourceTable && currentEditorTable !== editingSourceTable);
+      const isMigrating = Boolean(editingId !== null && editingSourceTable && currentEditorTable !== editingSourceTable);
 
       if (isMigrating) {
         const fromName = TABLE_NAMES[editingSourceTable] || editingSourceTable;
@@ -759,10 +773,12 @@
         editBannerActions.classList.remove("hidden");
         editBannerActions.classList.add("flex");
         submitBtn.textContent = `確認搬移至【${toName}】並儲存`;
-      } else if (editingId) {
+      } else if (editingId !== null) {
+        const idStr = String(editingId);
+        const shortId = idStr.length > 8 ? `${idStr.slice(0, 8)}...` : idStr;
         modeBadge.textContent = "EDITING RECORD";
         modeBadge.className = "font-mono-index px-2 py-0.5 bg-[#F37021] text-white shrink-0";
-        modeDesc.textContent = `正在修改「${editingLabel}」（ID: ${editingId.slice(0, 8)}...）`;
+        modeDesc.textContent = `正在修改「${editingLabel}」（ID: ${shortId}）`;
         tableMigrateHint.textContent = "若需將此筆資料移至其他資料表，直接由左側下拉選單切換即可。";
         editBannerActions.classList.remove("hidden");
         editBannerActions.classList.add("flex");
@@ -780,15 +796,15 @@
     }
 
     function setEditingState(id = null, label = "", sourceTable = null) {
-      editingId = id;
+      editingId = id ?? null;
       editingLabel = label;
-      editingSourceTable = id ? (sourceTable || sel.value) : null;
+      editingSourceTable = id !== null && id !== undefined ? (sourceTable || sel.value) : null;
       refreshStatusBanner();
     }
 
     function highlightActiveRow() {
       listContainer.querySelectorAll("[data-row-id]").forEach((row) => {
-        const isCurrent = editingId && editingSourceTable === sel.value && row.dataset.rowId === editingId;
+        const isCurrent = editingId !== null && editingSourceTable === sel.value && String(row.dataset.rowId) === String(editingId);
         row.classList.toggle("bg-[#EFEAE2]", Boolean(isCurrent));
       });
     }
@@ -873,13 +889,13 @@
             selectEl.disabled = true;
             try {
               statusEl.textContent = `正在將「${schema.getLabel(rec)}」變更為大類別 ${nextCat}...`;
-              const { error } = await sb.from(table).update({ [catKey]: nextCat }).eq("id", id);
+              const { error } = await sb.from(table).update({ [catKey]: nextCat }).eq("id", rec.id);
               if (error) throw error;
 
               rec[catKey] = nextCat;
               statusEl.textContent = `✓ 已成功將「${schema.getLabel(rec)}」移動至大類別 ${nextCat}！`;
 
-              if (editingId === id && currentEditorTable === table) {
+              if (editingId !== null && String(editingId) === String(rec.id) && currentEditorTable === table) {
                 const formCatEl = dynamicFieldsEl.querySelector(`[data-field="${catKey}"]`);
                 if (formCatEl) formCatEl.value = nextCat;
                 syncFormToJsonAndPreview();
@@ -944,7 +960,7 @@
         if (error) throw error;
 
         statusEl.textContent = `✓ 已成功刪除「${label}」。`;
-        if (editingId === id) {
+        if (editingId !== null && String(editingId) === String(id)) {
           resetToCreateMode();
         }
         await loadExistingRecords();
@@ -1028,31 +1044,33 @@
         })
         .join("");
 
-      dynamicFieldsEl.querySelectorAll("[data-inline-upload]").forEach((fileInput) => {
-        fileInput.addEventListener("change", () => {
-          const key = fileInput.dataset.inlineUpload;
-          const file = fileInput.files?.[0];
-          const urlInput = dynamicFieldsEl.querySelector(`[data-field="${key}"]`);
-          const feedbackEl = dynamicFieldsEl.querySelector(`[data-inline-feedback="${key}"]`);
-          const previewWrap = dynamicFieldsEl.querySelector(`[data-inline-preview="${key}"]`);
-          if (!file || !urlInput || !feedbackEl) return;
+      dynamicFieldsEl.querySelectorAll("[data-img-field-wrap]").forEach((wrap) => {
+        const key = wrap.dataset.imgFieldWrap;
+        const urlInput = wrap.querySelector(`[data-field="${key}"]`);
+        const previewWrap = wrap.querySelector(`[data-inline-preview="${key}"]`);
+        const feedbackEl = wrap.querySelector(`[data-inline-feedback="${key}"]`);
+        const fileInput = wrap.querySelector(`[data-inline-upload="${key}"]`);
 
-          runImageUploadWithUI({
-            file,
-            feedbackEl,
-            onSuccess: (url) => {
-              urlInput.value = url;
-              if (previewWrap) {
-                const imgEl = previewWrap.querySelector("img");
-                if (imgEl) imgEl.src = url;
-                previewWrap.classList.remove("hidden");
-                previewWrap.classList.add("flex");
+        if (urlInput && previewWrap) {
+          urlInput.addEventListener("input", () => updateInlinePreview(previewWrap, urlInput.value));
+        }
+
+        if (fileInput && urlInput && feedbackEl) {
+          fileInput.addEventListener("change", () => {
+            const file = fileInput.files?.[0];
+            if (!file) return;
+            runImageUploadWithUI({
+              file,
+              feedbackEl,
+              onSuccess: (url) => {
+                urlInput.value = url;
+                updateInlinePreview(previewWrap, url);
+                syncFormToJsonAndPreview();
               }
-              syncFormToJsonAndPreview();
-            }
+            });
+            fileInput.value = "";
           });
-          fileInput.value = "";
-        });
+        }
       });
 
       if (schema.mdKey) {
@@ -1133,7 +1151,7 @@
       try {
         const detectedTable = detectTableFromJSON(parsed);
         let switchedNotice = "";
-        if (detectedTable && detectedTable !== currentEditorTable && !editingId) {
+        if (detectedTable && detectedTable !== currentEditorTable && editingId === null) {
           currentEditorTable = detectedTable;
           editorTableSel.value = detectedTable;
           sel.value = detectedTable;
@@ -1223,7 +1241,7 @@
       jsonSyncStatus.classList.add("hidden");
       renderFormForTable(nextTable, mappedData);
 
-      if (!editingId) {
+      if (editingId === null) {
         sel.value = nextTable;
         recordsSearchEl.value = "";
         populateCategoryFilter();
@@ -1434,9 +1452,9 @@
       statusEl.textContent = "已取消編輯。";
     });
     document.getElementById("btn-delete-current").addEventListener("click", () => {
-      if (!editingId) return;
+      if (editingId === null) return;
       const srcTable = editingSourceTable || sel.value;
-      deleteRecord(editingId, editingLabel || editingId, srcTable);
+      deleteRecord(editingId, editingLabel || String(editingId), srcTable);
     });
     document.getElementById("btn-reset-template").addEventListener("click", () => {
       jsonTextarea.value = JSON.stringify(TEMPLATES[currentEditorTable], null, 2);
@@ -1489,7 +1507,7 @@
         }
 
         // 情況 1：跨資料表搬移（先 INSERT 新表，成功後再 DELETE 舊表）
-        if (editingId && editingSourceTable && currentEditorTable !== editingSourceTable) {
+        if (editingId !== null && editingSourceTable && currentEditorTable !== editingSourceTable) {
           const fromName = TABLE_NAMES[editingSourceTable] || editingSourceTable;
           const toName = TABLE_NAMES[currentEditorTable] || currentEditorTable;
 
@@ -1517,7 +1535,7 @@
         }
 
         // 情況 2：同資料表更新（UPDATE）
-        if (editingId) {
+        if (editingId !== null) {
           statusEl.textContent = "正在更新資料（UPDATE）...";
           const { error } = await sb.from(currentEditorTable).update(payload).eq("id", editingId);
           if (error) throw error;
